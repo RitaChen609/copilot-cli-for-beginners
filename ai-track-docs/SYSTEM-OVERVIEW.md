@@ -52,6 +52,73 @@ All primary exercises reference `samples/book-app-project/` — a Python CLI boo
 | Build scripts             | Node.js (npm scripts)               |
 | Agent/skill customization | VS Code `.github/` YAML/Markdown    |
 
+## Languages & Entry Points
+
+| Language             | Entry Point                               | Purpose                                       |
+| -------------------- | ----------------------------------------- | --------------------------------------------- |
+| Python 3             | `samples/book-app-project/book_app.py`    | Primary sample — interactive CLI book manager |
+| JavaScript (Node.js) | `samples/book-app-project-js/book_app.js` | JS variant of the same app                    |
+| C#                   | `samples/book-app-project-cs/Program.cs`  | C# variant of the same app                    |
+| Markdown             | `00-*/README.md` … `07-*/README.md`       | Course lessons (no runtime entry point)       |
+| Node.js (build)      | `package.json` → `npm run release`        | Build pipeline: `.tape` → VHS → animated GIF  |
+
+## Test Approach
+
+| Sample        | Test file                                                  | Runner           | Notes                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Python        | `samples/book-app-project/tests/test_books.py`             | pytest           | `autouse` fixture redirects `DATA_FILE` to `tmp_path`; tests are fully isolated from `data.json`. 5 tests: add, mark-as-read (hit + miss), remove (hit + miss). |
+| JavaScript    | `samples/book-app-project-js/tests/test_books.js`          | Node test runner | Mirrors Python coverage.                                                                                                                                        |
+| C#            | `samples/book-app-project-cs/Tests/BookCollectionTests.cs` | `dotnet test`    | xUnit-style.                                                                                                                                                    |
+| Build tooling | —                                                          | —                | No automated tests for npm scripts or lesson Markdown.                                                                                                          |
+
+Run the Python suite:
+
+```bash
+cd samples/book-app-project
+pytest -v
+```
+
+## Low-Risk Modules for Modification
+
+The following three modules are safe starting points for crawl-phase changes. None touches shared infrastructure or CI.
+
+### 1. `samples/book-app-project/utils.py`
+
+Pure display helpers only: `print_menu()`, `print_books()`, `get_book_details()`. No business logic, no persistence.
+
+- **Why low-risk:** The pytest suite never imports `utils.py` — changes here cannot break any passing test. The worst outcome is a cosmetic formatting difference visible only when running the app interactively.
+- **Verify assumption:** `grep -r "import utils" samples/book-app-project/` should return only `book_app.py`. If a test file imports it, re-evaluate.
+
+### 2. `samples/book-app-project/books.py` → `find_by_author()` method (lines ~70–72)
+
+A single-line list comprehension added at the bottom of `BookCollection`. No existing test exercises it.
+
+- **Why low-risk:** Self-contained, no I/O of its own. Adding or tightening the logic (e.g., partial-match support) only requires adding a new test — it can't regress existing ones.
+- **Verify assumption:** `grep "find_by_author" samples/book-app-project/tests/test_books.py` should return nothing. If a test already covers it, treat it as medium-risk.
+
+### 3. `ai-track-docs/build-test.md`
+
+Documentation file, not executed by any pipeline step.
+
+- **Why low-risk:** Editing it changes nothing at runtime. The only risk is introducing inaccurate instructions.
+- **Verify assumption:** `grep -r "build-test" .github/` — if a CI workflow references this file directly, treat edits with care.
+
+---
+
+### Recommendation: start with `samples/book-app-project/utils.py`
+
+**Rationale:**
+
+1. **Zero test coupling** — pytest imports only from `books.py`; `utils.py` is never in scope during `pytest`.
+2. **No side effects** — every function is pure print/input; you cannot corrupt `data.json`.
+3. **Realistic exercise** — `utils.py:print_books()` and `book_app.py:show_books()` are slightly inconsistent (one uses emoji `📖 ✅`, the other uses plain `✓ `). Harmonising them is a concrete, reviewable crawl-step.
+4. **Fast feedback loop** — run `python book_app.py` and the diff is immediately visible; no test infrastructure needed.
+
+**Assumptions to verify before editing:**
+
+- `utils.py` is not imported by any test file: `grep -rn "import utils" samples/book-app-project/tests/`
+- No other sample variant imports from the Python `utils.py` directly: `grep -rn "from utils" samples/`
+
 ## Key Conventions
 
 - **Do not fix intentional bugs** in `samples/book-app-buggy/` or `samples/buggy-code/` — they exist for learner exercises.
