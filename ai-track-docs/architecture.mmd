@@ -1,0 +1,64 @@
+%%{init: {"theme": "base"}}%%
+graph TD
+    subgraph Course["Course Repository"]
+        direction TB
+
+        subgraph Chapters["Chapters (00–07)"]
+            C0["00-quick-start"]
+            C1["01-setup-and-first-steps"]
+            C2["02-context-conversations"]
+            C3["03-development-workflows"]
+            C4["04-agents-custom-instructions"]
+            C5["05-skills"]
+            C6["06-mcp-servers"]
+            C7["07-putting-it-together"]
+        end
+
+        subgraph Samples["samples/"]
+            BA["book-app-project/\n(primary Python app)"]
+            BACS["book-app-project-cs/\n(C# variant)"]
+            BAJS["book-app-project-js/\n(JS variant)"]
+            BUG["book-app-buggy/\n(intentional bugs)"]
+            BUGC["buggy-code/\n(security samples)"]
+            AGT["agents/\n(agent templates)"]
+            SKL["skills/\n(skill templates)"]
+            MCP["mcp-configs/\n(MCP config examples)"]
+        end
+
+        subgraph Tooling["Build Tooling"]
+            NPM["npm scripts\n(package.json)"]
+            VHS["VHS\n(.tape → GIF)"]
+            PY["Python scripts\n(.github/scripts/)"]
+        end
+
+        subgraph GHConfig[".github/"]
+            INST["instructions/\n(exclude-submodules)"]
+            SKILLS[".github/skills/\n(code-checklist, pytest-gen,\ncommit-message, hello-world)"]
+            AGENTS[".github/agents/ (via samples/agents/)"]
+        end
+
+        subgraph AIDocs["ai-track-docs/"]
+            SYSOV["SYSTEM-OVERVIEW.md"]
+            BTMD["build-test.md"]
+            ARCH["architecture.mmd"]
+        end
+    end
+
+    subgraph PrimaryApp["Primary Sample: book-app-project/"]
+        direction LR
+        BKPY["books.py\n(BookCollection class)"]
+        APPPY["book_app.py\n(CLI entry point)"]
+        UTILS["utils.py\n(helpers)"]
+        DATA["data.json\n(persistence)"]
+        TESTS["tests/test_books.py\n(pytest suite)"]
+        APPPY --> BKPY
+        BKPY --> UTILS
+        BKPY --> DATA
+        TESTS --> BKPY
+    end
+
+    Chapters -->|reference| BA
+    BA --> PrimaryApp
+    NPM --> VHS
+    NPM --> PY
+    GHConfig -.->|governs edits| Course
