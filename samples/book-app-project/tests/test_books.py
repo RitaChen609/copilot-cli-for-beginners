@@ -16,6 +16,10 @@ def use_temp_data_file(tmp_path, monkeypatch):
     monkeypatch.setattr(books, "DATA_FILE", str(temp_file))
 
 
+# ---------------------------------------------------------------------------
+# books.BookCollection
+# ---------------------------------------------------------------------------
+
 def test_add_book():
     collection = BookCollection()
     initial_count = len(collection.books)
@@ -59,12 +63,14 @@ def test_remove_book_invalid():
 # ---------------------------------------------------------------------------
 
 def test_print_books_empty(capsys):
+    """Empty list prints the fallback message."""
     print_books([])
     captured = capsys.readouterr()
     assert "No books in your collection." in captured.out
 
 
 def test_print_books_unread(capsys):
+    """Unread book displays the 📖 Unread label."""
     book = Book(title="Dune", author="Frank Herbert", year=1965, read=False)
     print_books([book])
     captured = capsys.readouterr()
@@ -75,6 +81,7 @@ def test_print_books_unread(capsys):
 
 
 def test_print_books_read(capsys):
+    """Read book displays the ✅ Read label."""
     book = Book(title="1984", author="George Orwell", year=1949, read=True)
     print_books([book])
     captured = capsys.readouterr()
@@ -83,5 +90,6 @@ def test_print_books_read(capsys):
 
 
 def test_book_status_label():
+    """_book_status_label returns the correct string for both read states."""
     assert _book_status_label(Book("X", "Y", 2000, read=True))  == "✅ Read"
     assert _book_status_label(Book("X", "Y", 2000, read=False)) == "📖 Unread"

@@ -1,4 +1,13 @@
+"""Display helpers for the Book Collection CLI.
+
+All functions in this module are pure I/O (print / input) with no side effects
+on the book data. They can be replaced or extended without touching business
+logic in books.py.
+"""
+
+
 def print_menu():
+    """Print the numbered main-menu options to stdout."""
     print("\n📚 Book Collection App")
     print("1. Add a book")
     print("2. List books")
@@ -8,10 +17,17 @@ def print_menu():
 
 
 def get_user_choice() -> str:
+    """Prompt the user to pick a menu option and return the stripped input."""
     return input("Choose an option (1-5): ").strip()
 
 
 def get_book_details():
+    """Interactively collect title, author, and year from the user.
+
+    Returns:
+        tuple[str, str, int]: (title, author, year); year defaults to 0 on
+        invalid input.
+    """
     title = input("Enter book title: ").strip()
     author = input("Enter author: ").strip()
 
@@ -26,10 +42,24 @@ def get_book_details():
 
 
 def _book_status_label(book) -> str:
+    """Return the emoji status label for a book.
+
+    Returns '✅ Read' when book.read is True, '📖 Unread' otherwise.
+    Private helper used by print_books(); swap the strings here to change
+    the display format globally.
+    """
     return "✅ Read" if book.read else "📖 Unread"
 
 
 def print_books(books):
+    """Print a numbered list of books to stdout.
+
+    Prints a 'no books' message when the list is empty. Each line is formatted
+    as: '<n>. <title> by <author> (<year>) - <status>'.
+
+    Args:
+        books: Iterable of Book objects to display.
+    """
     if not books:
         print("No books in your collection.")
         return
