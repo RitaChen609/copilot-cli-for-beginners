@@ -25,6 +25,10 @@ def get_book_details():
     return title, author, year
 
 
+def _book_status_label(book) -> str:
+    return "✅ Read" if book.read else "📖 Unread"
+
+
 def print_books(books):
     if not books:
         print("No books in your collection.")
@@ -32,5 +36,4 @@ def print_books(books):
 
     print("\nYour Books:")
     for index, book in enumerate(books, start=1):
-        status = "✅ Read" if book.read else "📖 Unread"
-        print(f"{index}. {book.title} by {book.author} ({book.year}) - {status}")
+        print(f"{index}. {book.title} by {book.author} ({book.year}) - {_book_status_label(book)}")
