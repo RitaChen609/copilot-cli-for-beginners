@@ -8,15 +8,15 @@ Uses only the standard-library timeit module — no extra dependencies.
 Results are printed to stdout; copy them into ai-track-docs/perf-baseline.md.
 """
 
-import sys
 import os
-import timeit
 import statistics
+import sys
+import timeit
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from books import Book
-from utils import _validate_year, _book_status_label, print_books
+from utils import _book_status_label, _validate_year, print_books
 
 REPEATS = 5
 NUMBER  = 100_000

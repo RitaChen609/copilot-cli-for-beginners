@@ -13,9 +13,9 @@ Or from the project root:
 Exit code 0 = all tests passed.  Non-zero = failure (safe to use in CI chains).
 """
 
+import os
 import subprocess
 import sys
-import os
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -31,12 +31,21 @@ def main() -> int:
     print(f"Project: {PROJECT_DIR}\n")
 
     # 1. Install / verify dependencies
-    rc = run([sys.executable, "-m", "pip", "install", "--quiet", "pytest>=9,<10"], PROJECT_DIR)
+    rc = run(
+        [sys.executable, "-m", "pip", "install", "--quiet", "pytest>=9,<10", "ruff>=0.9,<1"],
+        PROJECT_DIR,
+    )
     if rc != 0:
         print("\n[FAIL] pip install failed.", file=sys.stderr)
         return rc
 
-    # 2. Run tests
+    # 2. Lint (ruff)
+    rc = run([sys.executable, "-m", "ruff", "check", "."], PROJECT_DIR)
+    if rc != 0:
+        print("\n[FAIL] Lint failed. Run: ruff check . --output-format=concise", file=sys.stderr)
+        return rc
+
+    # 3. Run tests
     rc = run(
         [sys.executable, "-m", "pytest", "tests/test_books.py", "-v", "--tb=short"],
         PROJECT_DIR,

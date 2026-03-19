@@ -8,6 +8,29 @@ requires-python = ">=3.10"
 # To upgrade: bump the upper bound, run the full suite, update dependency-notes.md.
 dependencies = ["pytest>=9,<10"]
 
+[project.optional-dependencies]
+# Install with: pip install -e '.[dev]'
+dev = ["pytest>=9,<10", "ruff>=0.9,<1"]
+
 [tool.pytest.ini_options]
 # Ensure the test directory is always discovered correctly.
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+# E/W: pycodestyle  F: pyflakes  I: isort  UP: pyupgrade  B: bugbear
+# ANN excluded: type annotations are optional in this beginner-friendly CLI.
+# PTH excluded: pathlib migration is a separate, larger refactor.
+select = ["E", "W", "F", "I", "UP", "B"]
+ignore = [
+    "E501",   # line too long — enforced only in source, not scripts/tests
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Test and script files use sys.path manipulation and os.path that PTH would
+# flag; also allow broad ANN omissions in test helpers.
+"tests/*" = ["F401"]
+"benchmarks/*" = ["F401", "E402"]
+"scripts/*" = ["E402"]

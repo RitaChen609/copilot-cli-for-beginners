@@ -7,6 +7,8 @@
 | Run all Python tests      | `cd samples/book-app-project && pytest -v`                     |
 | Run one test file         | `cd samples/book-app-project && pytest tests/test_books.py -v` |
 | Run tests matching a name | `cd samples/book-app-project && pytest -v -k "test_add"`       |
+| **Lint (ruff)**           | `cd samples/book-app-project && ruff check .`                  |
+| **Lint + auto-fix**       | `cd samples/book-app-project && ruff check . --fix`            |
 | Run JS tests              | `cd samples/book-app-project-js && npm test`                   |
 | Run C# tests              | `cd samples/book-app-project-cs && dotnet test Tests/`         |
 | Full demo build           | `npm run release`                                              |
@@ -94,6 +96,57 @@ tests/test_books.py::test_remove_book_invalid PASSED
 ```
 
 No additional pytest configuration is required beyond `pyproject.toml`.
+
+## Lint (ruff)
+
+**Tool:** [ruff](https://docs.astral.sh/ruff/) — fast Python linter (replaces flake8 + isort + pyupgrade).
+
+```bash
+# Install (dev dependency)
+cd samples/book-app-project
+pip install "ruff>=0.9,<1"   # or: pip install -e '.[dev]'
+
+# Check — exit 0 = clean
+ruff check .
+
+# Check with readable output
+ruff check . --output-format=concise
+
+# Auto-fix all fixable findings
+ruff check . --fix
+```
+
+### Rule set (configured in `pyproject.toml`)
+
+| Prefix | Ruleset | Notes |
+|--------|---------|-------|
+| `E`/`W` | pycodestyle | Style: whitespace, blank lines, imports |
+| `F` | pyflakes | Correctness: unused imports, undefined names |
+| `I` | isort | Import ordering |
+| `UP` | pyupgrade | Modernise syntax (`list` not `List`, `X \| None` not `Optional[X]`) |
+| `B` | flake8-bugbear | Common bugs and design issues |
+| — | `ANN`, `PTH` | **excluded** — annotations optional; pathlib migration deferred |
+
+`E501` (line-too-long) is globally ignored; `ruff format` (formatter) is not yet enforced.
+
+### What was fixed in ex14
+
+`books.py` had 9 findings under the new rule set; 8 were auto-fixed by ruff:
+
+| Finding | Rule | Fix |
+|---------|------|-----|
+| `from typing import List, Optional` | UP035 | Removed — `list`/`X \| None` used directly |
+| `List[Book]` annotations | UP006 | → `list[Book]` |
+| `Optional[Book]` annotation | UP045 | → `Book \| None` |
+| `open(DATA_FILE, "r")` | UP015 | → `open(DATA_FILE)` (mode `"r"` is the default) |
+| Import order | I001 | Sorted by ruff |
+| `_log()` line > 88 chars | E501 (ignored) | Manually split into `payload =` + `logger.info()` |
+
+### CI integration
+
+`ruff check .` runs as a step in `.github/workflows/python-tests.yml` **before** pytest on every matrix Python version.
+
+Locally, `python scripts/run-tests.py` runs lint then tests in one command.
 
 ## JavaScript Sample
 
