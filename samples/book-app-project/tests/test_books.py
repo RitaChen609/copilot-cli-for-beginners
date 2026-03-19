@@ -1,13 +1,15 @@
-import sys
-import os
 import json
 import logging
+import os
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
+
 import books
 from books import Book, BookCollection
-from utils import print_books, _book_status_label, _validate_year
+from utils import _book_status_label, _validate_year, print_books
 
 
 @pytest.fixture
