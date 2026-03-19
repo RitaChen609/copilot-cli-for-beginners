@@ -120,6 +120,10 @@ copilot-prompt: "add a search_by_author method following the same pattern as sea
 | ----------- | ----------------------------------- |
 | `README.md` | This file — crawl phase conventions |
 
+## Related (ai-track-docs)
+
+- [ai-track-docs/pr-hygiene.md](../../ai-track-docs/pr-hygiene.md) — PR body template, commit message conventions, and checklist
+
 Add step-specific notes (e.g., `step-01-notes.md`) here as the crawl progresses.
 
 ---
@@ -129,3 +133,4 @@ Add step-specific notes (e.g., `step-01-notes.md`) here as the crawl progresses.
 - [ai-track-docs/SYSTEM-OVERVIEW.md](../../ai-track-docs/SYSTEM-OVERVIEW.md) — repo structure and conventions
 - [ai-track-docs/build-test.md](../../ai-track-docs/build-test.md) — how to build and run tests locally
 - [ai-track-docs/architecture.mmd](../../ai-track-docs/architecture.mmd) — Mermaid architecture diagram
+- [ai-track-docs/pr-hygiene.md](../../ai-track-docs/pr-hygiene.md) — PR body template, commit message conventions, checklist
