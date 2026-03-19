@@ -1,11 +1,31 @@
 import sys
 import os
+import json
+import logging
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 import books
 from books import Book, BookCollection
 from utils import print_books, _book_status_label, _validate_year
+
+
+@pytest.fixture
+def log_records():
+    """Capture INFO records from the book_app.books logger."""
+    log = logging.getLogger("book_app.books")
+    records = []
+
+    class _Collector(logging.Handler):
+        def emit(self, record):
+            records.append(record)
+
+    collector = _Collector()
+    log.addHandler(collector)
+    log.setLevel(logging.INFO)
+    yield records
+    log.removeHandler(collector)
+    log.setLevel(logging.WARNING)
 
 
 @pytest.fixture(autouse=True)
@@ -115,3 +135,48 @@ def test_validate_year_empty():
     """Empty string input returns 0 instead of raising."""
     assert _validate_year("") == 0
     assert _validate_year("   ") == 0
+
+
+# ---------------------------------------------------------------------------
+# books.BookCollection — structured logging
+# ---------------------------------------------------------------------------
+
+def test_add_book_emits_log(log_records):
+    """add_book emits a structured log with op=add_book, status=ok."""
+    collection = BookCollection()
+    collection.add_book("Dune", "Frank Herbert", 1965)
+    assert len(log_records) == 1
+    record = json.loads(log_records[0].getMessage())
+    assert record["op"] == "add_book"
+    assert record["status"] == "ok"
+    assert "elapsed_ms" in record
+    assert record["title"] == "Dune"
+
+
+def test_remove_book_ok_emits_log(log_records):
+    """remove_book emits status=ok when the book exists."""
+    collection = BookCollection()
+    collection.add_book("1984", "George Orwell", 1949)
+    log_records.clear()
+    collection.remove_book("1984")
+    record = json.loads(log_records[0].getMessage())
+    assert record["op"] == "remove_book"
+    assert record["status"] == "ok"
+
+
+def test_remove_book_not_found_emits_log(log_records):
+    """remove_book emits status=not_found when the title is absent."""
+    collection = BookCollection()
+    collection.remove_book("Ghost Title")
+    record = json.loads(log_records[0].getMessage())
+    assert record["op"] == "remove_book"
+    assert record["status"] == "not_found"
+
+
+def test_mark_as_read_not_found_emits_log(log_records):
+    """mark_as_read emits status=not_found when the title is absent."""
+    collection = BookCollection()
+    collection.mark_as_read("Ghost Title")
+    record = json.loads(log_records[0].getMessage())
+    assert record["op"] == "mark_as_read"
+    assert record["status"] == "not_found"
