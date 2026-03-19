@@ -4,6 +4,16 @@ All functions in this module are pure I/O (print / input) with no side effects
 on the book data. They can be replaced or extended without touching business
 logic in books.py.
 """
+import os
+
+
+def _emoji_enabled() -> bool:
+    """Return True when emoji display is enabled (default).
+
+    Set the environment variable BOOK_EMOJI=0 to disable emoji in status labels.
+    Any other value (or absent) leaves emoji on.
+    """
+    return os.environ.get("BOOK_EMOJI", "1") != "0"
 
 
 def print_menu():
@@ -59,13 +69,16 @@ def get_book_details():
 
 
 def _book_status_label(book) -> str:
-    """Return the emoji status label for a book.
+    """Return the status label for a book.
 
-    Returns '✅ Read' when book.read is True, '📖 Unread' otherwise.
-    Private helper used by print_books(); swap the strings here to change
-    the display format globally.
+    Returns emoji labels ('✅ Read' / '📖 Unread') when BOOK_EMOJI is enabled
+    (the default), or plain-text labels ('[Read]' / '[Unread]') when
+    BOOK_EMOJI=0 is set in the environment.
+    Private helper used by print_books(); controlled by _emoji_enabled().
     """
-    return "✅ Read" if book.read else "📖 Unread"
+    if _emoji_enabled():
+        return "✅ Read" if book.read else "📖 Unread"
+    return "[Read]" if book.read else "[Unread]"
 
 
 def print_books(books):

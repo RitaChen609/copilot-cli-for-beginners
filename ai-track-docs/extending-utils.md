@@ -49,17 +49,35 @@
 
 ---
 
-## How to change the status labels
+## Emoji feature flag (`BOOK_EMOJI`)
 
-The displayed strings (`✅ Read` / `📖 Unread`) are defined in one place:
+Set `BOOK_EMOJI=0` in the environment to replace emoji status labels with
+plain-text equivalents — useful in terminals that cannot render Unicode or in
+pipelined output that is post-processed as text.
 
-```python
-# utils.py
-def _book_status_label(book) -> str:
-    return "✅ Read" if book.read else "📖 Unread"
+```bash
+# emoji on (default)
+python book_app.py
+# → 1. Dune by Frank Herbert (1965) - 📖 Unread
+
+# emoji off
+BOOK_EMOJI=0 python book_app.py
+# → 1. Dune by Frank Herbert (1965) - [Unread]
 ```
 
-Edit only the string literals here. Then update the two assertions in `test_book_status_label()` to match:
+| `BOOK_EMOJI` value | Labels                  |
+| ------------------ | ----------------------- |
+| unset or `1`       | `✅ Read` / `📖 Unread` |
+| `0`                | `[Read]` / `[Unread]`   |
+
+The toggle is read at **call time** by `_emoji_enabled()`, so no restart is needed between test cases that `monkeypatch.setenv` the variable.
+
+---
+
+## How to change the status labels
+
+The displayed strings are controlled by `_book_status_label` (see above).
+To permanently change the labels, edit the string literals inside `_book_status_label` and update the assertions in `test_book_status_label()` to match:
 
 ```python
 # tests/test_books.py

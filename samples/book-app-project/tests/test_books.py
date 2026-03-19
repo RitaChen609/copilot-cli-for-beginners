@@ -110,7 +110,21 @@ def test_print_books_read(capsys):
 
 
 def test_book_status_label():
-    """_book_status_label returns the correct string for both read states."""
+    """_book_status_label returns emoji labels when BOOK_EMOJI is unset (default)."""
+    assert _book_status_label(Book("X", "Y", 2000, read=True))  == "✅ Read"
+    assert _book_status_label(Book("X", "Y", 2000, read=False)) == "📖 Unread"
+
+
+def test_book_status_label_emoji_off(monkeypatch):
+    """BOOK_EMOJI=0 switches labels to plain-text '[Read]' / '[Unread]'."""
+    monkeypatch.setenv("BOOK_EMOJI", "0")
+    assert _book_status_label(Book("X", "Y", 2000, read=True))  == "[Read]"
+    assert _book_status_label(Book("X", "Y", 2000, read=False)) == "[Unread]"
+
+
+def test_book_status_label_emoji_explicit_on(monkeypatch):
+    """BOOK_EMOJI=1 (explicit) still returns emoji labels."""
+    monkeypatch.setenv("BOOK_EMOJI", "1")
     assert _book_status_label(Book("X", "Y", 2000, read=True))  == "✅ Read"
     assert _book_status_label(Book("X", "Y", 2000, read=False)) == "📖 Unread"
 
