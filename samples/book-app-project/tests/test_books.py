@@ -4,7 +4,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 import books
-from books import BookCollection
+from books import Book, BookCollection
+from utils import print_books
 
 
 @pytest.fixture(autouse=True)
@@ -51,3 +52,31 @@ def test_remove_book_invalid():
     collection = BookCollection()
     result = collection.remove_book("Nonexistent Book")
     assert result is False
+
+
+# ---------------------------------------------------------------------------
+# utils.print_books
+# ---------------------------------------------------------------------------
+
+def test_print_books_empty(capsys):
+    print_books([])
+    captured = capsys.readouterr()
+    assert "No books in your collection." in captured.out
+
+
+def test_print_books_unread(capsys):
+    book = Book(title="Dune", author="Frank Herbert", year=1965, read=False)
+    print_books([book])
+    captured = capsys.readouterr()
+    assert "Dune" in captured.out
+    assert "Frank Herbert" in captured.out
+    assert "1965" in captured.out
+    assert "📖 Unread" in captured.out
+
+
+def test_print_books_read(capsys):
+    book = Book(title="1984", author="George Orwell", year=1949, read=True)
+    print_books([book])
+    captured = capsys.readouterr()
+    assert "1984" in captured.out
+    assert "✅ Read" in captured.out
