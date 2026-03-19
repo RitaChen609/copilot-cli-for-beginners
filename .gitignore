@@ -44,6 +44,24 @@ output.json
 __pycache__/
 *.pyc
 *.pyo
+.pytest_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Secrets & credentials — never commit these
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+secrets/
+.secrets
+.secret
+*_secret*
+*_credentials*
 
 # .NET
 bin/
