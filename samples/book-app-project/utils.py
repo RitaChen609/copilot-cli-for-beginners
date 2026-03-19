@@ -21,6 +21,25 @@ def get_user_choice() -> str:
     return input("Choose an option (1-5): ").strip()
 
 
+def _validate_year(year_str: str) -> int:
+    """Parse a publication year string into an integer.
+
+    Returns the integer value when the input is a valid whole number.
+    Returns 0 for any non-numeric or empty input — never raises.
+    This is the single validation boundary for all user-supplied year values.
+
+    Args:
+        year_str: Raw string from user input.
+
+    Returns:
+        Parsed year as int, or 0 on invalid input.
+    """
+    try:
+        return int(year_str)
+    except ValueError:
+        return 0
+
+
 def get_book_details():
     """Interactively collect title, author, and year from the user.
 
@@ -32,11 +51,9 @@ def get_book_details():
     author = input("Enter author: ").strip()
 
     year_input = input("Enter publication year: ").strip()
-    try:
-        year = int(year_input)
-    except ValueError:
+    year = _validate_year(year_input)
+    if year == 0 and year_input:
         print("Invalid year. Defaulting to 0.")
-        year = 0
 
     return title, author, year
 
