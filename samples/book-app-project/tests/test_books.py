@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 import books
 from books import Book, BookCollection
-from utils import print_books, _book_status_label
+from utils import print_books, _book_status_label, _validate_year
 
 
 @pytest.fixture(autouse=True)
@@ -93,3 +93,25 @@ def test_book_status_label():
     """_book_status_label returns the correct string for both read states."""
     assert _book_status_label(Book("X", "Y", 2000, read=True))  == "✅ Read"
     assert _book_status_label(Book("X", "Y", 2000, read=False)) == "📖 Unread"
+
+
+# ---------------------------------------------------------------------------
+# utils._validate_year
+# ---------------------------------------------------------------------------
+
+def test_validate_year_valid():
+    """A well-formed year string is parsed to the correct integer."""
+    assert _validate_year("2000") == 2000
+    assert _validate_year("1984") == 1984
+
+
+def test_validate_year_non_numeric():
+    """Non-numeric input returns 0 instead of raising."""
+    assert _validate_year("abc") == 0
+    assert _validate_year("19.5") == 0
+
+
+def test_validate_year_empty():
+    """Empty string input returns 0 instead of raising."""
+    assert _validate_year("") == 0
+    assert _validate_year("   ") == 0
