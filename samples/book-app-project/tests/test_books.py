@@ -196,3 +196,53 @@ def test_mark_as_read_not_found_emits_log(log_records):
     record = json.loads(log_records[0].getMessage())
     assert record["op"] == "mark_as_read"
     assert record["status"] == "not_found"
+
+
+# ---------------------------------------------------------------------------
+# books.BookCollection — resilience (atomic save)
+# ---------------------------------------------------------------------------
+
+def test_save_books_preserves_original_on_write_error(monkeypatch):
+    """A failing json.dump does not corrupt the existing data file.
+
+    Simulates a mid-write OSError (e.g. disk full) and confirms that the
+    original data file is left intact — the atomic temp-file rename was never
+    completed so the old content survives.
+    """
+    collection = BookCollection()
+    collection.add_book("Dune", "Frank Herbert", 1965)
+
+    with open(books.DATA_FILE) as f:
+        content_before = f.read()
+    assert "Dune" in content_before
+
+    def fail_dump(*args, **kwargs):
+        raise OSError("simulated disk full")
+
+    monkeypatch.setattr(books.json, "dump", fail_dump)
+
+    with pytest.raises(OSError):
+        collection.save_books()
+
+    with open(books.DATA_FILE) as f:
+        content_after = f.read()
+    assert content_after == content_before
+
+
+def test_save_books_no_tmp_file_left_after_error(monkeypatch):
+    """A failed save_books() cleans up the .tmp file so it does not accumulate.
+
+    After an OSError during the write, DATA_FILE + '.tmp' must not exist.
+    """
+    collection = BookCollection()
+    collection.add_book("1984", "George Orwell", 1949)
+
+    def fail_dump(*args, **kwargs):
+        raise OSError("simulated write error")
+
+    monkeypatch.setattr(books.json, "dump", fail_dump)
+
+    with pytest.raises(OSError):
+        collection.save_books()
+
+    assert not os.path.exists(books.DATA_FILE + ".tmp")
