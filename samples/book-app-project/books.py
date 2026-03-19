@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import time
 from dataclasses import asdict, dataclass
 
@@ -51,9 +52,28 @@ class BookCollection:
             self.books = []
 
     def save_books(self):
-        """Save the current book collection to JSON."""
-        with open(DATA_FILE, "w") as f:
-            json.dump([asdict(b) for b in self.books], f, indent=2)
+        """Save the current book collection to JSON using an atomic temp-file write.
+
+        Writes to DATA_FILE + '.tmp' first, then renames it over DATA_FILE via
+        os.replace().  This ensures the existing file is never truncated before
+        the write succeeds — protecting against data loss if the process is
+        killed or an OSError is raised mid-write.
+
+        Raises:
+            OSError: propagated from the underlying write or rename; the
+                original DATA_FILE is left intact and the .tmp file is removed.
+        """
+        tmp = DATA_FILE + ".tmp"
+        try:
+            with open(tmp, "w") as f:
+                json.dump([asdict(b) for b in self.books], f, indent=2)
+            os.replace(tmp, DATA_FILE)
+        except OSError:
+            try:
+                os.remove(tmp)
+            except FileNotFoundError:
+                pass
+            raise
 
     def add_book(self, title: str, author: str, year: int) -> Book:
         t0 = time.monotonic()

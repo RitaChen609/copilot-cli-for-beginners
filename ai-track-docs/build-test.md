@@ -118,14 +118,14 @@ ruff check . --fix
 
 ### Rule set (configured in `pyproject.toml`)
 
-| Prefix | Ruleset | Notes |
-|--------|---------|-------|
-| `E`/`W` | pycodestyle | Style: whitespace, blank lines, imports |
-| `F` | pyflakes | Correctness: unused imports, undefined names |
-| `I` | isort | Import ordering |
-| `UP` | pyupgrade | Modernise syntax (`list` not `List`, `X \| None` not `Optional[X]`) |
-| `B` | flake8-bugbear | Common bugs and design issues |
-| — | `ANN`, `PTH` | **excluded** — annotations optional; pathlib migration deferred |
+| Prefix  | Ruleset        | Notes                                                               |
+| ------- | -------------- | ------------------------------------------------------------------- |
+| `E`/`W` | pycodestyle    | Style: whitespace, blank lines, imports                             |
+| `F`     | pyflakes       | Correctness: unused imports, undefined names                        |
+| `I`     | isort          | Import ordering                                                     |
+| `UP`    | pyupgrade      | Modernise syntax (`list` not `List`, `X \| None` not `Optional[X]`) |
+| `B`     | flake8-bugbear | Common bugs and design issues                                       |
+| —       | `ANN`, `PTH`   | **excluded** — annotations optional; pathlib migration deferred     |
 
 `E501` (line-too-long) is globally ignored; `ruff format` (formatter) is not yet enforced.
 
@@ -133,20 +133,37 @@ ruff check . --fix
 
 `books.py` had 9 findings under the new rule set; 8 were auto-fixed by ruff:
 
-| Finding | Rule | Fix |
-|---------|------|-----|
-| `from typing import List, Optional` | UP035 | Removed — `list`/`X \| None` used directly |
-| `List[Book]` annotations | UP006 | → `list[Book]` |
-| `Optional[Book]` annotation | UP045 | → `Book \| None` |
-| `open(DATA_FILE, "r")` | UP015 | → `open(DATA_FILE)` (mode `"r"` is the default) |
-| Import order | I001 | Sorted by ruff |
-| `_log()` line > 88 chars | E501 (ignored) | Manually split into `payload =` + `logger.info()` |
+| Finding                             | Rule           | Fix                                               |
+| ----------------------------------- | -------------- | ------------------------------------------------- |
+| `from typing import List, Optional` | UP035          | Removed — `list`/`X \| None` used directly        |
+| `List[Book]` annotations            | UP006          | → `list[Book]`                                    |
+| `Optional[Book]` annotation         | UP045          | → `Book \| None`                                  |
+| `open(DATA_FILE, "r")`              | UP015          | → `open(DATA_FILE)` (mode `"r"` is the default)   |
+| Import order                        | I001           | Sorted by ruff                                    |
+| `_log()` line > 88 chars            | E501 (ignored) | Manually split into `payload =` + `logger.info()` |
 
 ### CI integration
 
 `ruff check .` runs as a step in `.github/workflows/python-tests.yml` **before** pytest on every matrix Python version.
 
 Locally, `python scripts/run-tests.py` runs lint then tests in one command.
+
+## Resilience — atomic `save_books()`
+
+`BookCollection.save_books()` writes via a temp file (`DATA_FILE + '.tmp'`) and renames it over `DATA_FILE` using `os.replace()`.
+
+**Why it matters:** the previous `open(DATA_FILE, "w")` truncated the file immediately; a crash mid-write left an empty or partial file, destroying all book data.
+
+**Failure contract:**
+
+- If the write raises `OSError` (disk full, permission denied, …), the original `DATA_FILE` is **untouched**.
+- The `.tmp` file is cleaned up before the error propagates.
+- `os.replace()` is atomic on POSIX; on Windows it replaces in a single step with no window where both files are absent.
+
+**Covered by:**
+
+- `test_save_books_preserves_original_on_write_error` — monkeypatches `json.dump` to raise; asserts original content is unchanged.
+- `test_save_books_no_tmp_file_left_after_error` — same setup; asserts `.tmp` is removed.
 
 ## JavaScript Sample
 
