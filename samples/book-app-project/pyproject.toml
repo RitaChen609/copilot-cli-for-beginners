@@ -2,4 +2,12 @@
 name = "book-app"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["pytest"]
+# pytest is the only runtime-test dependency.
+# Pinned to >=9,<10 to allow patch updates while blocking unknown major changes.
+# Verified working: pytest 9.0.2 on Python 3.13.2 (Windows, 2026-03-19).
+# To upgrade: bump the upper bound, run the full suite, update dependency-notes.md.
+dependencies = ["pytest>=9,<10"]
+
+[tool.pytest.ini_options]
+# Ensure the test directory is always discovered correctly.
+testpaths = ["tests"]
