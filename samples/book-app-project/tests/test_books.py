@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 import books
 from books import Book, BookCollection
-from utils import print_books
+from utils import print_books, _book_status_label
 
 
 @pytest.fixture(autouse=True)
@@ -80,3 +80,8 @@ def test_print_books_read(capsys):
     captured = capsys.readouterr()
     assert "1984" in captured.out
     assert "✅ Read" in captured.out
+
+
+def test_book_status_label():
+    assert _book_status_label(Book("X", "Y", 2000, read=True))  == "✅ Read"
+    assert _book_status_label(Book("X", "Y", 2000, read=False)) == "📖 Unread"
