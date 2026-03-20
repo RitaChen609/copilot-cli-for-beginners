@@ -37,7 +37,9 @@ line-length = 88
 # E/W: pycodestyle  F: pyflakes  I: isort  UP: pyupgrade  B: bugbear
 # ANN excluded: type annotations are optional in this beginner-friendly CLI.
 # PTH excluded: pathlib migration is a separate, larger refactor.
-select = ["E", "W", "F", "I", "UP", "B"]
+# ANN2xx (Ex14): return-type annotations enforced on books.py only; all other
+# files suppress these rules via per-file-ignores below.
+select = ["E", "W", "F", "I", "UP", "B", "ANN201", "ANN202", "ANN204"]
 ignore = [
     "E501",   # line too long — enforced only in source, not scripts/tests
 ]
@@ -45,7 +47,13 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Test and script files use sys.path manipulation and os.path that PTH would
 # flag; also allow broad ANN omissions in test helpers.
-"tests/*" = ["F401"]
-"tests/contracts/*" = ["F401"]
-"benchmarks/*" = ["F401", "E402"]
-"scripts/*" = ["E402"]
+# ANN2xx: return-type enforcement applies to books.py only (Ex14); suppress
+# everywhere else so the stricter gate is path-scoped.
+"tests/*" = ["F401", "ANN201", "ANN202", "ANN204"]
+"tests/contracts/*" = ["F401", "ANN201", "ANN202", "ANN204"]
+"benchmarks/*" = ["F401", "E402", "ANN201", "ANN202", "ANN204"]
+"scripts/*" = ["E402", "ANN201", "ANN202", "ANN204"]
+# books.py is intentionally NOT listed here — it is the only file that must
+# comply with ANN201, ANN202, and ANN204.
+"utils.py" = ["ANN201", "ANN202", "ANN204"]
+"book_app.py" = ["ANN201", "ANN202", "ANN204"]

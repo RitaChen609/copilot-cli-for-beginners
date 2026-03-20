@@ -47,6 +47,17 @@ jobs:
         working-directory: samples/book-app-project
         run: ruff check .
 
+      # ---------------------------------------------------------------------------
+      # Type safety – books.py only (Walk Ex14)
+      # Enforces return-type annotations (ANN201, ANN202, ANN204) on books.py.
+      # Scope is intentionally limited to books.py; all other application files
+      # suppress these rules via per-file-ignores in pyproject.toml.
+      # To check scope manually: ruff check books.py --select ANN201,ANN202,ANN204
+      # ---------------------------------------------------------------------------
+      - name: Type safety – books.py (ANN strict)
+        working-directory: samples/book-app-project
+        run: ruff check books.py --select ANN201,ANN202,ANN204
+
       - name: Run tests with coverage
         working-directory: samples/book-app-project
         env:
