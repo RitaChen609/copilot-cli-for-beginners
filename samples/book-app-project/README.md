@@ -41,6 +41,32 @@ python book_app.py help
 python -m pytest tests/
 ```
 
+## Running Coverage
+
+Install dev dependencies first:
+
+```bash
+pip install "pytest-cov>=4,<6"
+```
+
+Then run with coverage (uses `[tool.coverage.*]` config in `pyproject.toml`):
+
+```bash
+# Summary with missing-line numbers
+pytest tests/ --cov --cov-report=term-missing
+
+# HTML report (opens in browser)
+pytest tests/ --cov --cov-report=html
+open htmlcov/index.html   # macOS / Linux
+start htmlcov/index.html  # Windows
+```
+
+Coverage is measured over `books.py` and `utils.py`. The baseline is **80 %**
+(books.py 89 %, utils.py 61 %). Interactive-I/O helpers in `utils.py`
+(`print_menu`, `get_user_choice`, `get_book_details`) are excluded from the
+threshold because they require stdin mocking. The minimum threshold is **75 %**
+(configured via `fail_under` in `pyproject.toml`).
+
 ---
 
 ## Notes

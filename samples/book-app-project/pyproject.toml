@@ -10,11 +10,23 @@ dependencies = ["pytest>=9,<10"]
 
 [project.optional-dependencies]
 # Install with: pip install -e '.[dev]'
-dev = ["pytest>=9,<10", "ruff>=0.9,<1"]
+# pytest-cov: coverage reporting; pinned <6 to block unknown major changes.
+dev = ["pytest>=9,<10", "ruff>=0.9,<1", "pytest-cov>=4,<6"]
 
 [tool.pytest.ini_options]
 # Ensure the test directory is always discovered correctly.
 testpaths = ["tests"]
+
+[tool.coverage.run]
+# Measure coverage for application modules only (not tests or scripts).
+source = ["books", "utils"]
+omit = ["tests/*", "benchmarks/*", "scripts/*"]
+
+[tool.coverage.report]
+# Show lines that are not covered so they are easy to spot.
+show_missing = true
+# Fail the coverage step if total drops below this threshold.
+fail_under = 75
 
 [tool.ruff]
 line-length = 88
