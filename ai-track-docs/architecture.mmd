@@ -44,17 +44,24 @@ graph TD
         end
     end
 
-    subgraph PrimaryApp["Primary Sample: book-app-project/"]
+    subgraph PrimaryApp["Primary Sample: samples/book-app-project/"]
         direction LR
-        BKPY["books.py\n(BookCollection class)"]
-        APPPY["book_app.py\n(CLI entry point)"]
-        UTILS["utils.py\n(helpers)"]
-        DATA["data.json\n(persistence)"]
-        TESTS["tests/test_books.py\n(pytest suite)"]
-        APPPY --> BKPY
-        BKPY --> UTILS
-        BKPY --> DATA
-        TESTS --> BKPY
+        APPPY["book_app.py\n(CLI entry point)\nsamples/book-app-project/book_app.py"]
+        BKPY["books.py\n(BookCollection class)\nsamples/book-app-project/books.py"]
+        UTILS["utils.py\n(display helpers)\nsamples/book-app-project/utils.py"]
+        DATA["data.json\n(JSON persistence)\nsamples/book-app-project/data.json"]
+        TESTS["tests/test_books.py\n(pytest suite)\nsamples/book-app-project/tests/test_books.py"]
+        TOML["pyproject.toml\n(project config)\nsamples/book-app-project/pyproject.toml"]
+
+        %% ── Dependency flow (import arrows) ──────────────────────────────
+        APPPY -->|"imports: BookCollection"| BKPY
+        TESTS -->|"imports: Book, BookCollection"| BKPY
+        TESTS -->|"imports: _book_status_label,\n_validate_year, print_books"| UTILS
+        TOML -.->|"configures: pytest, ruff"| TESTS
+
+        %% ── Data flow (read / write) ──────────────────────────────────────
+        BKPY -->|"write: save_books() → atomic rename"| DATA
+        DATA -->|"read: load_books() on init"| BKPY
     end
 
     Chapters -->|reference| BA

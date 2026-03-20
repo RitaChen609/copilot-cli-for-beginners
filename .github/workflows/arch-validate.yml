@@ -1,0 +1,33 @@
+name: Architecture Diagram Validation
+
+on:
+  push:
+    branches:
+      - "learn/walk/**"
+      - main
+    paths:
+      - "ai-track-docs/architecture.mmd"
+      - "scripts/validate-arch.py"
+  pull_request:
+    branches:
+      - "learn/walk/**"
+      - main
+    paths:
+      - "ai-track-docs/architecture.mmd"
+      - "scripts/validate-arch.py"
+
+jobs:
+  validate-arch:
+    name: Validate architecture diagram
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate architecture.mmd
+        run: python scripts/validate-arch.py
