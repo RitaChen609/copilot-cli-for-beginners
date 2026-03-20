@@ -35,12 +35,12 @@ jobs:
 
       - name: Install dependencies
         working-directory: samples/book-app-project
-        run: pip install "pytest>=9,<10" "ruff>=0.9,<1"
+        run: pip install "pytest>=9,<10" "ruff>=0.9,<1" "pytest-cov>=4,<6"
 
       - name: Lint (ruff)
         working-directory: samples/book-app-project
         run: ruff check .
 
-      - name: Run tests
+      - name: Run tests with coverage
         working-directory: samples/book-app-project
-        run: pytest tests/test_books.py -v --tb=short
+        run: pytest tests/test_books.py -v --tb=short --cov --cov-report=term-missing
