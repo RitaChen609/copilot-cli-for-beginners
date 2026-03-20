@@ -43,4 +43,78 @@ jobs:
 
       - name: Run tests with coverage
         working-directory: samples/book-app-project
-        run: pytest tests/test_books.py -v --tb=short --cov --cov-report=term-missing
+        # Hard gate: fail_under=75 is enforced by [tool.coverage.report] in pyproject.toml.
+        # Discovery uses tests/ (all suites: unit, contract) to match local runs.
+        run: pytest tests/ -v --tb=short --cov --cov-report=term-missing --cov-report=json
+
+      # ---------------------------------------------------------------------------
+      # Soft-gate: coverage job summary (advisory only — never blocks merges)
+      # ---------------------------------------------------------------------------
+      # Reads the coverage.json written by the step above and posts a Markdown
+      # table to the GitHub Actions job summary page. The soft threshold (85%)
+      # triggers a warning annotation but the step always exits 0.
+      #
+      # Where to view: Actions tab → workflow run → click a job → "Summary" panel
+      # at the top of the job log, or the dedicated "Summary" tab on the run page.
+      # ---------------------------------------------------------------------------
+      - name: Coverage soft-gate summary
+        if: always() # run even when tests fail, so we always get a summary
+        continue-on-error: true # advisory only — never blocks the merge
+        working-directory: samples/book-app-project
+        run: |
+          python - <<'EOF'
+          import json, os, sys
+
+          SOFT_THRESHOLD = 85  # advisory warning level (does NOT fail the job)
+
+          try:
+              with open("coverage.json") as f:
+                  data = json.load(f)
+          except FileNotFoundError:
+              print("coverage.json not found — skipping summary")
+              sys.exit(0)
+
+          totals = data["totals"]
+          pct    = totals["percent_covered"]
+          stmts  = totals["num_statements"]
+          missed = totals["missing_lines"]
+
+          files = data.get("files", {})
+
+          # --- build Markdown table ---
+          lines = []
+          lines.append("## Coverage report")
+          lines.append("")
+          lines.append("| File | Stmts | Miss | Cover |")
+          lines.append("| ---- | ----: | ---: | ----: |")
+          for path, info in sorted(files.items()):
+              name = path.replace("\\", "/").split("/")[-1]
+              s = info["summary"]
+              lines.append(
+                  f"| `{name}` | {s['num_statements']} | {s['missing_lines']} |"
+                  f" {s['percent_covered']:.0f}% |"
+              )
+          lines.append(f"| **TOTAL** | **{stmts}** | **{missed}** | **{pct:.0f}%** |")
+          lines.append("")
+
+          if pct < SOFT_THRESHOLD:
+              icon = "\u26a0\ufe0f"  # warning
+              lines.append(
+                  f"{icon} Coverage {pct:.1f}% is below the advisory target of "
+                  f"{SOFT_THRESHOLD}%. Consider adding tests. *(This is advisory — "
+                  "the merge is not blocked.)*"
+              )
+          else:
+              icon = "\u2705"  # checkmark
+              lines.append(
+                  f"{icon} Coverage {pct:.1f}% meets the {SOFT_THRESHOLD}% advisory target."
+              )
+
+          summary = os.environ.get("GITHUB_STEP_SUMMARY", "")
+          if summary:
+              with open(summary, "a") as f:
+                  f.write("\n".join(lines) + "\n")
+
+          # always print to the job log too
+          print("\n".join(lines))
+          EOF
