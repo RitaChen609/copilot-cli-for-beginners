@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "book_schema",
+  "title": "Book record schema",
+  "description": "Contract for a single book record as produced by BookCollection.save_books() and consumed by BookCollection.load_books(). Any intentional change to this shape must be accompanied by a corresponding update to tests/test_contract.py.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["title", "author", "year", "read"],
+    "additionalProperties": false,
+    "properties": {
+      "title":  { "type": "string",  "minLength": 1 },
+      "author": { "type": "string",  "minLength": 1 },
+      "year":   { "type": "integer" },
+      "read":   { "type": "boolean" }
+    }
+  }
+}
