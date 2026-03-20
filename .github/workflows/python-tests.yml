@@ -18,12 +18,18 @@ on:
 
 jobs:
   test:
-    name: pytest (Python ${{ matrix.python-version }})
+    name: pytest (Python ${{ matrix.python-version }}, emoji=${{ matrix.book_emoji }})
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
         python-version: ["3.10", "3.12"]
+        # Ex13: validate BOOK_EMOJI flag in both ON and OFF modes.
+        # ON ("1") -> emoji labels; OFF ("0") -> plain-text labels.
+        # Tests use monkeypatch internally so each test is always authoritative;
+        # the matrix value provides the ambient env for any test that doesn't
+        # override it and ensures no global-state leakage across modes.
+        book_emoji: ["1", "0"]
 
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +49,11 @@ jobs:
 
       - name: Run tests with coverage
         working-directory: samples/book-app-project
+        env:
+          # Ex13: set ambient flag per matrix entry (ON=1 / OFF=0).
+          # Tests that monkeypatch BOOK_EMOJI are unaffected by this value;
+          # tests that rely on the default (no monkeypatch) will see this value.
+          BOOK_EMOJI: ${{ matrix.book_emoji }}
         # Hard gate: fail_under=75 is enforced by [tool.coverage.report] in pyproject.toml.
         # Discovery uses tests/ (all suites: unit, contract) to match local runs.
         run: pytest tests/ -v --tb=short --cov --cov-report=term-missing --cov-report=json
