@@ -35,7 +35,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: samples/book-app-project
-        run: pip install "pytest>=9,<10" "ruff>=0.9,<1" "pytest-cov>=4,<6"
+        run: pip install "pytest>=9,<10" "ruff>=0.9,<1" "pytest-cov>=4,<7"
 
       - name: Lint (ruff)
         working-directory: samples/book-app-project

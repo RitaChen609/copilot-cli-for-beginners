@@ -10,8 +10,10 @@ dependencies = ["pytest>=9,<10"]
 
 [project.optional-dependencies]
 # Install with: pip install -e '.[dev]'
-# pytest-cov: coverage reporting; pinned <6 to block unknown major changes.
-dev = ["pytest>=9,<10", "ruff>=0.9,<1", "pytest-cov>=4,<6"]
+# pytest-cov: coverage reporting; pinned <7 to block unknown major changes.
+# Verified working: pytest-cov 6.3.0 on Python 3.13.2 (Windows, 2026-03-20).
+# Upgraded from 5.0.0 → 6.3.0 (Walk Ex7); requires coverage>=7.5 (7.13.5 present).
+dev = ["pytest>=9,<10", "ruff>=0.9,<1", "pytest-cov>=4,<7"]
 
 [tool.pytest.ini_options]
 # Ensure the test directory is always discovered correctly.
