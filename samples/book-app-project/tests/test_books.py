@@ -111,8 +111,9 @@ def test_print_books_empty(capsys):
     assert "No books in your collection." in captured.out
 
 
-def test_print_books_unread(capsys):
-    """Unread book displays the 📖 Unread label."""
+def test_print_books_unread(monkeypatch, capsys):
+    """Unread book displays the 📖 Unread label (BOOK_EMOJI default=ON)."""
+    monkeypatch.delenv("BOOK_EMOJI", raising=False)  # Ex13: ensure default ON state
     book = Book(title="Dune", author="Frank Herbert", year=1965, read=False)
     print_books([book])
     captured = capsys.readouterr()
@@ -122,8 +123,9 @@ def test_print_books_unread(capsys):
     assert "📖 Unread" in captured.out
 
 
-def test_print_books_read(capsys):
-    """Read book displays the ✅ Read label."""
+def test_print_books_read(monkeypatch, capsys):
+    """Read book displays the ✅ Read label (BOOK_EMOJI default=ON)."""
+    monkeypatch.delenv("BOOK_EMOJI", raising=False)  # Ex13: ensure default ON state
     book = Book(title="1984", author="George Orwell", year=1949, read=True)
     print_books([book])
     captured = capsys.readouterr()
@@ -131,8 +133,31 @@ def test_print_books_read(capsys):
     assert "✅ Read" in captured.out
 
 
-def test_book_status_label():
+def test_print_books_unread_emoji_off(monkeypatch, capsys):
+    """BOOK_EMOJI=0: print_books uses plain-text '[Unread]' label, no emoji."""
+    monkeypatch.setenv("BOOK_EMOJI", "0")
+    book = Book(title="Dune", author="Frank Herbert", year=1965, read=False)
+    print_books([book])
+    captured = capsys.readouterr()
+    assert "Dune" in captured.out
+    assert "[Unread]" in captured.out
+    assert "\U0001f4d6" not in captured.out  # no 📖
+
+
+def test_print_books_read_emoji_off(monkeypatch, capsys):
+    """BOOK_EMOJI=0: print_books uses plain-text '[Read]' label, no emoji."""
+    monkeypatch.setenv("BOOK_EMOJI", "0")
+    book = Book(title="1984", author="George Orwell", year=1949, read=True)
+    print_books([book])
+    captured = capsys.readouterr()
+    assert "1984" in captured.out
+    assert "[Read]" in captured.out
+    assert "\u2705" not in captured.out  # no ✅
+
+
+def test_book_status_label(monkeypatch):
     """_book_status_label returns emoji labels when BOOK_EMOJI is unset (default)."""
+    monkeypatch.delenv("BOOK_EMOJI", raising=False)  # Ex13: ensure default ON state
     assert _book_status_label(Book("X", "Y", 2000, read=True))  == "✅ Read"
     assert _book_status_label(Book("X", "Y", 2000, read=False)) == "📖 Unread"
 
