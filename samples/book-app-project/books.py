@@ -20,6 +20,11 @@ logger = logging.getLogger("book_app.books")
 logger.addHandler(logging.NullHandler())
 
 
+def _elapsed_ms(t0: float) -> float:
+    """Return wall-clock milliseconds elapsed since *t0* (from time.monotonic())."""
+    return (time.monotonic() - t0) * 1000
+
+
 def _log(op: str, status: str, elapsed_ms: float, **extra) -> None:
     """Emit one structured INFO record with standard fields."""
     payload = {"op": op, "status": status, "elapsed_ms": round(elapsed_ms, 3), **extra}
@@ -80,17 +85,14 @@ class BookCollection:
         book = Book(title=title, author=author, year=year)
         self.books.append(book)
         self.save_books()
-        _log("add_book", "ok", (time.monotonic() - t0) * 1000, title=title)
+        _log("add_book", "ok", _elapsed_ms(t0), title=title)
         return book
 
     def list_books(self) -> list[Book]:
         return self.books
 
     def find_book_by_title(self, title: str) -> Book | None:
-        for book in self.books:
-            if book.title.lower() == title.lower():
-                return book
-        return None
+        return next((b for b in self.books if b.title.lower() == title.lower()), None)
 
     def mark_as_read(self, title: str) -> bool:
         t0 = time.monotonic()
@@ -98,9 +100,9 @@ class BookCollection:
         if book:
             book.read = True
             self.save_books()
-            _log("mark_as_read", "ok", (time.monotonic() - t0) * 1000, title=title)
+            _log("mark_as_read", "ok", _elapsed_ms(t0), title=title)
             return True
-        _log("mark_as_read", "not_found", (time.monotonic() - t0) * 1000, title=title)
+        _log("mark_as_read", "not_found", _elapsed_ms(t0), title=title)
         return False
 
     def remove_book(self, title: str) -> bool:
@@ -110,11 +112,11 @@ class BookCollection:
         if book:
             self.books.remove(book)
             self.save_books()
-            _log("remove_book", "ok", (time.monotonic() - t0) * 1000, title=title)
+            _log("remove_book", "ok", _elapsed_ms(t0), title=title)
             return True
-        _log("remove_book", "not_found", (time.monotonic() - t0) * 1000, title=title)
+        _log("remove_book", "not_found", _elapsed_ms(t0), title=title)
         return False
 
-    def find_by_author(self, author: str) -> list[Book]:
-        """Find all books by a given author."""
+    def find_books_by_author(self, author: str) -> list[Book]:
+        """Find all books by a given author (case-insensitive)."""
         return [b for b in self.books if b.author.lower() == author.lower()]

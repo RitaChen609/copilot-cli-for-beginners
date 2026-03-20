@@ -54,7 +54,7 @@ def handle_find():
     print("\nFind Books by Author\n")
 
     author = input("Author name: ").strip()
-    books = collection.find_by_author(author)
+    books = collection.find_books_by_author(author)
 
     show_books(books)
 

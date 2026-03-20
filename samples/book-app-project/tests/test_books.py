@@ -80,6 +80,26 @@ def test_remove_book_invalid():
     assert result is False
 
 
+def test_find_books_by_author():
+    """find_books_by_author returns all books matching the author, case-insensitive."""
+    collection = BookCollection()
+    collection.add_book("Dune", "Frank Herbert", 1965)
+    collection.add_book("Dune Messiah", "Frank Herbert", 1969)
+    collection.add_book("1984", "George Orwell", 1949)
+
+    results = collection.find_books_by_author("frank herbert")
+    assert len(results) == 2
+    titles = {b.title for b in results}
+    assert titles == {"Dune", "Dune Messiah"}
+
+
+def test_find_books_by_author_no_match():
+    """find_books_by_author returns an empty list when no books match."""
+    collection = BookCollection()
+    collection.add_book("1984", "George Orwell", 1949)
+    assert collection.find_books_by_author("Unknown Author") == []
+
+
 # ---------------------------------------------------------------------------
 # utils.print_books
 # ---------------------------------------------------------------------------
