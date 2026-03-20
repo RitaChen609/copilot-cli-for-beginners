@@ -21,7 +21,7 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 # Measure coverage for application modules only (not tests or scripts).
-source = ["books", "utils"]
+source = ["books", "utils", "resilience"]
 omit = ["tests/*", "benchmarks/*", "scripts/*"]
 
 [tool.coverage.report]
@@ -57,3 +57,5 @@ ignore = [
 # comply with ANN201, ANN202, and ANN204.
 "utils.py" = ["ANN201", "ANN202", "ANN204"]
 "book_app.py" = ["ANN201", "ANN202", "ANN204"]
+# resilience.py is intentionally NOT listed here — it must comply with
+# ANN201/ANN202/ANN204 (all public functions are already annotated).

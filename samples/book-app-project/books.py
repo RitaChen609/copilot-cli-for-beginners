@@ -4,6 +4,8 @@ import os
 import time
 from dataclasses import asdict, dataclass
 
+from resilience import retry_with_backoff
+
 DATA_FILE = "data.json"
 
 # ---------------------------------------------------------------------------
@@ -73,26 +75,35 @@ class BookCollection:
     def save_books(self) -> None:
         """Save the current book collection to JSON using an atomic temp-file write.
 
+        The write is wrapped in retry_with_backoff() so transient OSErrors
+        (e.g. file-lock contention on Windows) are retried with exponential
+        backoff before propagating.  See resilience.py for tuning parameters
+        (MAX_RETRIES=3, BASE_DELAY=0.1 s, BACKOFF_FACTOR=2.0).
+
         Writes to DATA_FILE + '.tmp' first, then renames it over DATA_FILE via
         os.replace().  This ensures the existing file is never truncated before
         the write succeeds — protecting against data loss if the process is
         killed or an OSError is raised mid-write.
 
         Raises:
-            OSError: propagated from the underlying write or rename; the
-                original DATA_FILE is left intact and the .tmp file is removed.
+            OSError: propagated from the underlying write or rename after all
+                retries are exhausted; the original DATA_FILE is left intact
+                and the .tmp file is removed.
         """
-        tmp = DATA_FILE + ".tmp"
-        try:
-            with open(tmp, "w") as f:
-                json.dump([asdict(b) for b in self.books], f, indent=2)
-            os.replace(tmp, DATA_FILE)
-        except OSError:
+        def _atomic_write() -> None:
+            tmp = DATA_FILE + ".tmp"
             try:
-                os.remove(tmp)
-            except FileNotFoundError:
-                pass
-            raise
+                with open(tmp, "w") as f:
+                    json.dump([asdict(b) for b in self.books], f, indent=2)
+                os.replace(tmp, DATA_FILE)
+            except OSError:
+                try:
+                    os.remove(tmp)
+                except FileNotFoundError:
+                    pass
+                raise
+
+        retry_with_backoff(_atomic_write)
 
     def add_book(self, title: str, author: str, year: int) -> Book:
         t0 = time.monotonic()
