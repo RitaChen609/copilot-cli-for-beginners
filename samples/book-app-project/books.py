@@ -19,6 +19,16 @@ DATA_FILE = "data.json"
 logger = logging.getLogger("book_app.books")
 logger.addHandler(logging.NullHandler())
 
+# Honour BOOK_LOG_LEVEL so the logger can be activated without code changes.
+# Example (PowerShell):  $env:BOOK_LOG_LEVEL="INFO"; python book_app.py list
+# Example (bash/macOS):  BOOK_LOG_LEVEL=INFO python book_app.py list
+_env_level = os.environ.get("BOOK_LOG_LEVEL", "").upper()
+if _env_level:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(_handler)
+    logger.setLevel(getattr(logging, _env_level, logging.INFO))
+
 
 def _elapsed_ms(t0: float) -> float:
     """Return wall-clock milliseconds elapsed since *t0* (from time.monotonic())."""
@@ -46,15 +56,19 @@ class BookCollection:
 
     def load_books(self):
         """Load books from the JSON file if it exists."""
+        t0 = time.monotonic()
         try:
             with open(DATA_FILE) as f:
                 data = json.load(f)
                 self.books = [Book(**b) for b in data]
+            _log("load_books", "ok", _elapsed_ms(t0), count=len(self.books))
         except FileNotFoundError:
             self.books = []
+            _log("load_books", "file_not_found", _elapsed_ms(t0))
         except json.JSONDecodeError:
             print("Warning: data.json is corrupted. Starting with empty collection.")
             self.books = []
+            _log("load_books", "corrupt", _elapsed_ms(t0))
 
     def save_books(self):
         """Save the current book collection to JSON using an atomic temp-file write.
