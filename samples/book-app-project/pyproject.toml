@@ -44,5 +44,6 @@ ignore = [
 # Test and script files use sys.path manipulation and os.path that PTH would
 # flag; also allow broad ANN omissions in test helpers.
 "tests/*" = ["F401"]
+"tests/contracts/*" = ["F401"]
 "benchmarks/*" = ["F401", "E402"]
 "scripts/*" = ["E402"]
