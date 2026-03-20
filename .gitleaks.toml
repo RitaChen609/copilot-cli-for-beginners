@@ -1,0 +1,21 @@
+# .gitleaks.toml — Secret scanning configuration for copilot-cli-for-beginners
+# Tool: gitleaks v8  (https://github.com/gitleaks/gitleaks)
+# Applied by: .github/workflows/secret-scan.yml
+#
+# This repo contains INTENTIONAL security bugs in samples/buggy-code/ that serve
+# as debugging exercises for learners. Those files are allowlisted below so that CI
+# does not block branches for expected teaching artifacts.
+#
+# See ai-track-docs/security-notes.md, Finding #6, for full rationale.
+
+title = "gitleaks config — copilot-cli-for-beginners"
+
+[allowlist]
+  description = "Educational samples with intentional hardcoded-key bugs (teaching material, not real credentials)"
+  paths = [
+    # samples/buggy-code contains deliberately hardcoded Stripe test API keys
+    # (sk_test_*) and SQL-injection examples that are used as debugging exercises.
+    # These are NOT real or valid credentials — they are synthetic teaching artifacts.
+    # Removing them would break the exercise. Justification: security-notes.md #6.
+    '''samples/buggy-code''',
+  ]
