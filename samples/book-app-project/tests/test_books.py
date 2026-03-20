@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 
 import books
+import resilience
 from books import Book, BookCollection
 from utils import _book_status_label, _validate_year, print_books
 
@@ -296,8 +297,10 @@ def test_save_books_preserves_original_on_write_error(monkeypatch):
 
     Simulates a mid-write OSError (e.g. disk full) and confirms that the
     original data file is left intact — the atomic temp-file rename was never
-    completed so the old content survives.
+    completed so the old content survives.  _SLEEP is patched to avoid real
+    delays from the retry loop.
     """
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)  # Ex15: skip retry delays
     collection = BookCollection()
     collection.add_book("Dune", "Frank Herbert", 1965)
 
@@ -322,7 +325,9 @@ def test_save_books_no_tmp_file_left_after_error(monkeypatch):
     """A failed save_books() cleans up the .tmp file so it does not accumulate.
 
     After an OSError during the write, DATA_FILE + '.tmp' must not exist.
+    _SLEEP is patched to avoid real delays from the retry loop.
     """
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)  # Ex15: skip retry delays
     collection = BookCollection()
     collection.add_book("1984", "George Orwell", 1949)
 
@@ -335,3 +340,38 @@ def test_save_books_no_tmp_file_left_after_error(monkeypatch):
         collection.save_books()
 
     assert not os.path.exists(books.DATA_FILE + ".tmp")
+
+
+# ---------------------------------------------------------------------------
+# books.BookCollection — save_books resilience (Walk Ex15)
+# ---------------------------------------------------------------------------
+
+def test_save_books_retries_transient_oserror(monkeypatch):
+    """save_books succeeds after one transient OSError (retry path).
+
+    Simulates a single disk-busy failure on the first attempt; the second
+    attempt succeeds.  Verifies the book is persisted and the collection is
+    intact after the transient failure.
+    """
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)  # skip retry delay
+    collection = BookCollection()
+    collection.add_book("Dune", "Frank Herbert", 1965)  # seeds the file
+
+    call_count = {"n": 0}
+    original_dump = books.json.dump
+
+    def flaky_dump(*args, **kwargs):
+        call_count["n"] += 1
+        if call_count["n"] == 1:
+            raise OSError("simulated transient disk error")
+        return original_dump(*args, **kwargs)
+
+    monkeypatch.setattr(books.json, "dump", flaky_dump)
+    collection.add_book("1984", "George Orwell", 1949)  # triggers save_books
+
+    # Both books are in memory and persisted to disk
+    assert len(collection.books) == 2
+    with open(books.DATA_FILE) as f:
+        data = books.json.load(f)
+    assert len(data) == 2
+    assert call_count["n"] == 2  # first attempt failed, second succeeded
