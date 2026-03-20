@@ -1,6 +1,6 @@
 # Book Collection App
 
-*(This README is intentionally rough so you can improve it with GitHub Copilot CLI)*
+_(This README is intentionally rough so you can improve it with GitHub Copilot CLI)_
 
 A Python app for managing books you have or want to read.
 It can add, remove, and list books. Also mark them as read.
@@ -9,19 +9,19 @@ It can add, remove, and list books. Also mark them as read.
 
 ## Current Features
 
-* Reads books from a JSON file (our database)
-* Input checking is weak in some areas
-* Some tests exist but probably not enough
+- Reads books from a JSON file (our database)
+- Input checking is weak in some areas
+- Some tests exist but probably not enough
 
 ---
 
 ## Files
 
-* `book_app.py` - Main CLI entry point
-* `books.py` - BookCollection class with data logic
-* `utils.py` - Helper functions for UI and input
-* `data.json` - Sample book data
-* `tests/test_books.py` - Starter pytest tests
+- `book_app.py` - Main CLI entry point
+- `books.py` - BookCollection class with data logic
+- `utils.py` - Helper functions for UI and input
+- `data.json` - Sample book data
+- `tests/test_books.py` - Starter pytest tests
 
 ---
 
@@ -71,6 +71,19 @@ threshold because they require stdin mocking. The minimum threshold is **75 %**
 
 ## Notes
 
-* Not production-ready (obviously)
-* Some code could be improved
-* Could add more commands later
+- Not production-ready (obviously)
+- Some code could be improved
+- Could add more commands later
+
+---
+
+## Contributing & Walk Track
+
+See the repo-level [CONTRIBUTING.md](../../CONTRIBUTING.md) for:
+
+- Branching strategy (`learn/walk/<user>-ex<N>-<name>`)
+- PR template (plan + evidence + rollback)
+- Local quality gates (ruff, pytest --cov, validate-arch.py)
+
+For a ready-to-paste Copilot onboarding prompt, see
+[docs/onboarding-walk.md](../../docs/onboarding-walk.md).
