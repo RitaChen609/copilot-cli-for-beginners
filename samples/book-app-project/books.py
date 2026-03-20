@@ -92,7 +92,8 @@ class BookCollection:
         return self.books
 
     def find_book_by_title(self, title: str) -> Book | None:
-        return next((b for b in self.books if b.title.lower() == title.lower()), None)
+        key = title.lower()  # pre-compute once; avoids N redundant .lower() calls
+        return next((b for b in self.books if b.title.lower() == key), None)
 
     def mark_as_read(self, title: str) -> bool:
         t0 = time.monotonic()
@@ -119,4 +120,5 @@ class BookCollection:
 
     def find_books_by_author(self, author: str) -> list[Book]:
         """Find all books by a given author (case-insensitive)."""
-        return [b for b in self.books if b.author.lower() == author.lower()]
+        key = author.lower()  # pre-compute once; avoids N redundant .lower() calls
+        return [b for b in self.books if b.author.lower() == key]

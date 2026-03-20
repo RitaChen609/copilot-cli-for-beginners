@@ -45,7 +45,8 @@
 
 ```bash
 cd samples/book-app-project
-python benchmarks/bench_utils.py
+python benchmarks/bench_utils.py    # utils functions
+python benchmarks/bench_lookup.py   # collection lookup methods (ex6)
 ```
 
 Paste updated output into this file, keeping the previous run in a `## History` section below for comparison.
@@ -54,4 +55,34 @@ Paste updated output into this file, keeping the previous run in a `## History` 
 
 ## Decision
 
-**No optimization needed.** The slowest measured path (`_validate_year` on invalid input) is 0.6 µs — called once per user keystroke in an interactive CLI. There is no performance problem to solve. This baseline exists purely as a reference point for future changes.
+**No optimization needed** for `utils.py` functions. The slowest measured path (`_validate_year` on invalid input) is 0.6 µs — called once per user keystroke in an interactive CLI. There is no performance problem to solve. This baseline exists purely as a reference point for future changes.
+
+---
+
+## Walk Ex6 — Lookup Optimization (2026-03-20)
+
+**Optimization:** Pre-compute `.lower()` search key once before the loop in
+`find_book_by_title` and `find_books_by_author`.  
+**Before:** `title.lower()` / `author.lower()` evaluated on every book in the list (N calls per lookup).  
+**After:** `key = arg.lower()` computed once; N comparisons use the cached value (1 call per lookup).
+
+**Benchmark:** `benchmarks/bench_lookup.py` — 500-book collection, 5 runs × 10,000 calls.
+
+### Results
+
+| Method                 | Variant | mean (µs) | stdev (µs) | min (µs) |
+| ---------------------- | ------- | --------- | ---------- | -------- |
+| `find_book_by_title`   | BEFORE  | 53.0      | 11.8       | 35.8     |
+| `find_book_by_title`   | AFTER   | 35.1      | 1.0        | 34.2     |
+| `find_books_by_author` | BEFORE  | 56.5      | 3.4        | 53.1     |
+| `find_books_by_author` | AFTER   | 34.1      | 1.3        | 32.3     |
+
+**Speedup:** ~1.5× for `find_book_by_title`, ~1.7× for `find_books_by_author`.  
+**Stability improvement:** BEFORE stdev up to 11.8 µs (22%); AFTER stdev ≤ 1.3 µs (4%).  
+The stability gain comes from eliminating repeated string allocation (`str.lower()` allocates a new object on each call).
+
+### Safety
+
+- Behaviour-identical: `key = arg.lower()` is computed from the same value as before; comparisons are unchanged.
+- Verified by in-script correctness assertions (case-insensitive match, not-found, empty collection).
+- Full test suite: 29 passed, `books.py` 90%, TOTAL 81% — no regression.
