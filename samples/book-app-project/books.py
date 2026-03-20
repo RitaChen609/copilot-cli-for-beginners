@@ -35,7 +35,7 @@ def _elapsed_ms(t0: float) -> float:
     return (time.monotonic() - t0) * 1000
 
 
-def _log(op: str, status: str, elapsed_ms: float, **extra) -> None:
+def _log(op: str, status: str, elapsed_ms: float, **extra: object) -> None:
     """Emit one structured INFO record with standard fields."""
     payload = {"op": op, "status": status, "elapsed_ms": round(elapsed_ms, 3), **extra}
     logger.info(json.dumps(payload))
@@ -50,11 +50,11 @@ class Book:
 
 
 class BookCollection:
-    def __init__(self):
+    def __init__(self) -> None:
         self.books: list[Book] = []
         self.load_books()
 
-    def load_books(self):
+    def load_books(self) -> None:
         """Load books from the JSON file if it exists."""
         t0 = time.monotonic()
         try:
@@ -70,7 +70,7 @@ class BookCollection:
             self.books = []
             _log("load_books", "corrupt", _elapsed_ms(t0))
 
-    def save_books(self):
+    def save_books(self) -> None:
         """Save the current book collection to JSON using an atomic temp-file write.
 
         Writes to DATA_FILE + '.tmp' first, then renames it over DATA_FILE via
