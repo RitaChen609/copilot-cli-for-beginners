@@ -1,6 +1,7 @@
 # Backlog — `book-app-project`
 
 Generated: 2026-03-19  
+Last updated: 2026-03-20 (Walk Ex12 — added ITEM-6 through ITEM-10)  
 Scope: `samples/book-app-project/` — Python CLI book collection app  
 Format: each item has a user story, acceptance criteria, code link(s), and a risk/effort estimate.
 
@@ -32,10 +33,10 @@ Azure DevOps import note: paste each item's **Title** and **Description** direct
 
 ### Code pointers
 
-| File | Lines | Notes |
-|------|-------|-------|
-| [`books.py`](../samples/book-app-project/books.py) | `add_book` method | Insert guard before `self.books.append(book)` |
-| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | after `test_add_book` | Add `test_add_book_duplicate` |
+| File                                                                     | Lines                 | Notes                                         |
+| ------------------------------------------------------------------------ | --------------------- | --------------------------------------------- |
+| [`books.py`](../samples/book-app-project/books.py)                       | `add_book` method     | Insert guard before `self.books.append(book)` |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | after `test_add_book` | Add `test_add_book_duplicate`                 |
 
 ---
 
@@ -63,11 +64,11 @@ Azure DevOps import note: paste each item's **Title** and **Description** direct
 
 ### Code pointers
 
-| File | Lines | Notes |
-|------|-------|-------|
-| [`books.py`](../samples/book-app-project/books.py) | `find_by_author` | Change `==` to `in` (substring) |
-| [`utils.py`](../samples/book-app-project/utils.py) | `print_menu`, `get_user_choice` | Add option 6 |
-| [`book_app.py`](../samples/book-app-project/book_app.py) | main loop | Handle choice `"6"` |
+| File                                                     | Lines                           | Notes                           |
+| -------------------------------------------------------- | ------------------------------- | ------------------------------- |
+| [`books.py`](../samples/book-app-project/books.py)       | `find_by_author`                | Change `==` to `in` (substring) |
+| [`utils.py`](../samples/book-app-project/utils.py)       | `print_menu`, `get_user_choice` | Add option 6                    |
+| [`book_app.py`](../samples/book-app-project/book_app.py) | main loop                       | Handle choice `"6"`             |
 
 ---
 
@@ -95,11 +96,11 @@ Azure DevOps import note: paste each item's **Title** and **Description** direct
 
 ### Code pointers
 
-| File | Lines | Notes |
-|------|-------|-------|
-| [`utils.py`](../samples/book-app-project/utils.py) | `_validate_year` | Add range check after successful `int()` parse |
-| [`utils.py`](../samples/book-app-project/utils.py) | `get_book_details` | Update error message to include valid range |
-| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | `_validate_year` section | Add 4 boundary tests |
+| File                                                                     | Lines                    | Notes                                          |
+| ------------------------------------------------------------------------ | ------------------------ | ---------------------------------------------- |
+| [`utils.py`](../samples/book-app-project/utils.py)                       | `_validate_year`         | Add range check after successful `int()` parse |
+| [`utils.py`](../samples/book-app-project/utils.py)                       | `get_book_details`       | Update error message to include valid range    |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | `_validate_year` section | Add 4 boundary tests                           |
 
 ---
 
@@ -128,12 +129,12 @@ Azure DevOps import note: paste each item's **Title** and **Description** direct
 
 ### Code pointers
 
-| File | Lines | Notes |
-|------|-------|-------|
-| [`books.py`](../samples/book-app-project/books.py) | top of file | Add `configure_file_logging` function |
-| [`book_app.py`](../samples/book-app-project/book_app.py) | `main()` entry | Conditionally call `configure_file_logging` |
-| [`.gitignore`](../.gitignore) | — | Add `logs/` |
-| [`ai-track-docs/logging.md`](logging.md) | Enable options table | Add File option row |
+| File                                                     | Lines                | Notes                                       |
+| -------------------------------------------------------- | -------------------- | ------------------------------------------- |
+| [`books.py`](../samples/book-app-project/books.py)       | top of file          | Add `configure_file_logging` function       |
+| [`book_app.py`](../samples/book-app-project/book_app.py) | `main()` entry       | Conditionally call `configure_file_logging` |
+| [`.gitignore`](../.gitignore)                            | —                    | Add `logs/`                                 |
+| [`ai-track-docs/logging.md`](logging.md)                 | Enable options table | Add File option row                         |
 
 ---
 
@@ -162,26 +163,218 @@ The only persistence format is [`data.json`](../samples/book-app-project/data.js
 
 ### Code pointers
 
-| File | Lines | Notes |
-|------|-------|-------|
-| [`books.py`](../samples/book-app-project/books.py) | after `find_by_author` | Add `export_csv` method |
-| [`utils.py`](../samples/book-app-project/utils.py) | `print_menu`, `get_user_choice` | Add option 7 |
-| [`book_app.py`](../samples/book-app-project/book_app.py) | main loop | Handle choice `"7"` |
-| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | new section | 2 CSV round-trip tests |
+| File                                                                     | Lines                           | Notes                   |
+| ------------------------------------------------------------------------ | ------------------------------- | ----------------------- |
+| [`books.py`](../samples/book-app-project/books.py)                       | after `find_by_author`          | Add `export_csv` method |
+| [`utils.py`](../samples/book-app-project/utils.py)                       | `print_menu`, `get_user_choice` | Add option 7            |
+| [`book_app.py`](../samples/book-app-project/book_app.py)                 | main loop                       | Handle choice `"7"`     |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | new section                     | 2 CSV round-trip tests  |
 
 ---
 
 ## Summary Table
 
-| ID | Title | Type | Priority | Effort | Risk |
-|----|-------|------|----------|--------|------|
-| ITEM-1 | Duplicate-title guard in `add_book` | Feature | High | S | Low — additive guard, no schema change |
-| ITEM-2 | Search by author with partial-match | Feature | Medium | S | Low — changes `==` to `in`, fully tested |
-| ITEM-3 | Year-range validation in `_validate_year` | Improvement | Medium | XS | Low — tightens existing helper, backward-compat return type |
-| ITEM-4 | Persist log output to rotating file | Observability | Low | M | Low — additive; off by default via env var |
-| ITEM-5 | Export collection to CSV | Feature | Low | M | Low — stdlib only, new method, no existing logic touched |
+### Crawl track items
+
+| ID     | Title                                     | Type          | Priority | Effort | Risk                                                        |
+| ------ | ----------------------------------------- | ------------- | -------- | ------ | ----------------------------------------------------------- |
+| ITEM-1 | Duplicate-title guard in `add_book`       | Feature       | High     | S      | Low — additive guard, no schema change                      |
+| ITEM-2 | Search by author with partial-match       | Feature       | Medium   | S      | Low — changes `==` to `in`, fully tested                    |
+| ITEM-3 | Year-range validation in `_validate_year` | Improvement   | Medium   | XS     | Low — tightens existing helper, backward-compat return type |
+| ITEM-4 | Persist log output to rotating file       | Observability | Low      | M      | Low — additive; off by default via env var                  |
+| ITEM-5 | Export collection to CSV                  | Feature       | Low      | M      | Low — stdlib only, new method, no existing logic touched    |
+
+### Walk track items (Epic: Observability, Quality, and Toolchain Hardening)
+
+| ID      | Title                                    | Type          | Priority | Effort | Risk                                            |
+| ------- | ---------------------------------------- | ------------- | -------- | ------ | ----------------------------------------------- |
+| ITEM-6  | Raise `utils.py` coverage to ≥ 80 %      | Test quality  | High     | S      | Low — new tests only                            |
+| ITEM-7  | Instrument `list_books` with count log   | Observability | Medium   | XS     | Low — 2-line change + 1 test                    |
+| ITEM-8  | Contract tests for schema evolution      | Test quality  | Medium   | S      | Low — additive tests, existing schema unchanged |
+| ITEM-9  | Tighten gitleaks allowlist to file-level | Security      | Medium   | XS     | Low — config only, no code change               |
+| ITEM-10 | Configurable CI soft-gate threshold      | Toolchain     | Low      | S      | Low — script + YAML change, no logic change     |
 
 All five items are **additive** — none require changing existing data structures or breaking the current 16-test baseline.
+
+---
+
+## Walk Track Epic — Observability, Quality, and Toolchain Hardening
+
+**Epic scope:** Close the gaps exposed by Walk exercises Ex1–Ex11. All items are additive; none break existing tests or the data schema.  
+**Baseline at epic creation:** 32 tests, books.py 92%, utils.py 61%, TOTAL 83%, Python 3.13.2, pytest-cov 6.3.0, ruff 0.15.7.  
+**Tracker:** GitHub Issues are disabled for this repo. Items are tracked here in `backlog.md`. To enable Issues: repo Settings → Features → ☑ Issues.  
+**Dependency order:** ITEM-7 before ITEM-6 (logging tests add a few % as a side-effect if done first); ITEM-8 independent; ITEM-9 independent; ITEM-10 independent.
+
+---
+
+## ITEM-6 — Raise `utils.py` coverage to ≥ 80 %
+
+**Type:** Test quality  
+**Priority:** High  
+**Effort:** S  
+**Depends on:** none (ITEM-7 may add a few covered lines as a side-effect if done first)
+
+### User Story
+
+> As a maintainer, I want `utils.py` to have ≥ 80 % test coverage so that display logic regressions are caught before they reach users.
+
+### Problem observed
+
+`utils.py` has been at **61 %** coverage since Ex2 (Walk). The uncovered lines are:
+
+- `utils.py:21–26` — `print_menu()` body (prints to stdout)
+- `utils.py:31` — `get_user_choice()` (reads from stdin)
+- `utils.py:60–68` — `print_books()` formatting loop
+
+These are untested because they write to stdout/stdin. [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) exercises `_validate_year` and `_book_status_label` but skips the I/O functions.
+
+### Acceptance Criteria
+
+- [ ] `print_menu()` is tested using `capsys` — assert the printed string contains all 5 option labels.
+- [ ] `print_books()` is tested using `capsys` — non-empty list prints expected lines; empty list prints `"No books found"`.
+- [ ] `get_user_choice()` is tested using `monkeypatch` on `builtins.input`.
+- [ ] `utils.py` coverage reaches **≥ 80 %** (`pytest tests/ --cov --cov-report=term-missing`).
+- [ ] TOTAL coverage reaches **≥ 85 %** (clears the soft-gate advisory threshold from Ex10).
+- [ ] All existing 32 tests continue to pass.
+
+### Code pointers
+
+| File                                                                     | Lines            | Notes                                        |
+| ------------------------------------------------------------------------ | ---------------- | -------------------------------------------- |
+| [`utils.py`](../samples/book-app-project/utils.py)                       | 21–26, 31, 60–68 | Uncovered lines per coverage report          |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | end of file      | Add new `# utils.py — I/O functions` section |
+
+---
+
+## ITEM-7 — Instrument `list_books` with a count log record
+
+**Type:** Observability  
+**Priority:** Medium  
+**Effort:** XS  
+**Depends on:** none
+
+### User Story
+
+> As an operator, I want every `list_books` call to emit a structured log record so that I can track collection size over time without querying the data file.
+
+### Problem observed
+
+During Ex9 (Walk), `load_books` was instrumented and all write operations (`add_book`, `remove_book`, `mark_as_read`) already emit logs. `list_books()` remains silent — it is the only high-frequency operation with zero observability. In a long-running session this means collection-size trends are invisible.
+
+### Acceptance Criteria
+
+- [ ] `list_books()` calls `_log("list_books", "ok", _elapsed_ms(t0), count=len(self.books))` before returning.
+- [ ] The log record includes `op`, `status`, `elapsed_ms`, and `count` fields consistent with `load_books`.
+- [ ] New test `test_list_books_emits_log` asserts the record fields (using the existing `log_records` fixture).
+- [ ] `ai-track-docs/logging.md` operations table updated: `list_books` row changes from `Not logged` to `Always: ok + count`.
+- [ ] All existing 32 tests continue to pass.
+
+### Code pointers
+
+| File                                                                     | Lines               | Notes                                   |
+| ------------------------------------------------------------------------ | ------------------- | --------------------------------------- |
+| [`books.py`](../samples/book-app-project/books.py)                       | `list_books` method | Add `t0`, `_log` call, return unchanged |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | log section         | Add `test_list_books_emits_log`         |
+| [`ai-track-docs/logging.md`](logging.md)                                 | operations table    | Update `list_books` row                 |
+
+---
+
+## ITEM-8 — Expand contract tests to cover schema evolution (optional fields)
+
+**Type:** Test quality  
+**Priority:** Medium  
+**Effort:** S  
+**Depends on:** none
+
+### User Story
+
+> As a maintainer, I want contract tests to verify that optional future fields in `data.json` are handled gracefully so that the app is forwards-compatible with schema extensions.
+
+### Problem observed
+
+During Ex5 (Walk), `tests/contracts/book_schema.json` was configured with `"additionalProperties": false`, and `test_contract.py` validates current records only. If a future version adds an optional field (e.g. `"genre"` or `"isbn"`) the contract test would incorrectly fail on records written by the newer version, creating a false-alarm barrier to schema evolution.
+
+### Acceptance Criteria
+
+- [ ] `book_schema.json` is updated to loosen `additionalProperties` **or** a sibling schema `book_schema_v2.json` is added that adds one optional field (`genre: string`), so the contract evolution path is explicitly documented.
+- [ ] A new test `TestBookSchemaEvolution` in `test_contract.py` asserts that a record with an extra `genre` field **passes** validation against the v2 schema.
+- [ ] A new test asserts that a record missing a **required** field still fails (regression guard).
+- [ ] `tests/contracts/` README or inline comments explain the versioning strategy.
+- [ ] All existing 29 contract + unit tests continue to pass.
+
+### Code pointers
+
+| File                                                                                               | Lines                  | Notes                                             |
+| -------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------- |
+| [`tests/contracts/book_schema.json`](../samples/book-app-project/tests/contracts/book_schema.json) | `additionalProperties` | Change to `true` or add `$defs` with a v2 variant |
+| [`tests/test_contract.py`](../samples/book-app-project/tests/test_contract.py)                     | `TestBookSchema` class | Add `TestBookSchemaEvolution` class               |
+
+---
+
+## ITEM-9 — Tighten gitleaks allowlist to file-level patterns
+
+**Type:** Security  
+**Priority:** Medium  
+**Effort:** XS  
+**Depends on:** none (builds on Ex8 gitleaks setup)
+
+### User Story
+
+> As a security-conscious maintainer, I want the gitleaks allowlist to target specific files rather than an entire directory so that any new file added under `samples/buggy-code/` is scanned unless it is explicitly allowed.
+
+### Problem observed
+
+During Ex8 (Walk), `.gitleaks.toml` allowlists the entire `samples/buggy-code` directory tree. If a learner creates a new file `samples/buggy-code-v2/real_credentials.py` the name would not match `samples/buggy-code` and would be scanned correctly — but a file at `samples/buggy-code/new_module.py` with an accidental real key would be silently skipped.
+
+### Acceptance Criteria
+
+- [ ] `.gitleaks.toml` `[allowlist]` `paths` is changed from `'''samples/buggy-code'''` to explicit file patterns targeting only the two known files:
+  - `'''samples/buggy-code/python/payment_processor\.py'''`
+  - `'''samples/buggy-code/js/paymentProcessor\.js'''`
+- [ ] Inline comment explains why each path is allowlisted.
+- [ ] `ai-track-docs/security-notes.md` Finding #6 updated to reference file-level allowlist.
+- [ ] CI gitleaks job passes on the branch (the two synthetic keys are still suppressed).
+
+### Code pointers
+
+| File                                                   | Lines                           | Notes                                           |
+| ------------------------------------------------------ | ------------------------------- | ----------------------------------------------- |
+| [`.gitleaks.toml`](../.gitleaks.toml)                  | `[allowlist] paths`             | Replace directory glob with 2 file-path regexes |
+| [`ai-track-docs/security-notes.md`](security-notes.md) | Finding #6, allowlist paragraph | Update description                              |
+
+---
+
+## ITEM-10 — Make CI soft-gate threshold configurable via `pyproject.toml`
+
+**Type:** Toolchain  
+**Priority:** Low  
+**Effort:** S  
+**Depends on:** Ex10 CI soft-gate (already merged)
+
+### User Story
+
+> As a maintainer, I want the soft-gate coverage threshold to be defined in `pyproject.toml` rather than hardcoded in the CI YAML so that I can adjust it with a single-file change without editing the workflow.
+
+### Problem observed
+
+During Ex10 (Walk), `SOFT_THRESHOLD = 85` is hardcoded in both the CI inline script (`.github/workflows/python-tests.yml`) and the local simulation script (`scripts/cov_summary.py`). If the project matures and 85% becomes too low (or too high), two files need to change in sync.
+
+### Acceptance Criteria
+
+- [ ] A new key is added to `pyproject.toml`: `[tool.coverage.soft_gate]` `threshold = 85` (or equivalent under `[tool.book-app]`).
+- [ ] `scripts/cov_summary.py` reads the threshold from `pyproject.toml` using `tomllib` (Python ≥ 3.11) or `tomli` (backport), falling back to `85` if the key is absent.
+- [ ] The CI inline Python script is updated to the same read-from-TOML logic.
+- [ ] `ai-track-docs/ci-baseline.md` threshold table updated to note the TOML key.
+- [ ] All existing 32 tests continue to pass; `ruff check .` clean.
+
+### Code pointers
+
+| File                                                                           | Lines            | Notes                                                   |
+| ------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------- |
+| [`pyproject.toml`](../samples/book-app-project/pyproject.toml)                 | new section      | Add `[tool.coverage.soft_gate]` or `[tool.book-app.ci]` |
+| [`scripts/cov_summary.py`](../samples/book-app-project/scripts/cov_summary.py) | `SOFT_THRESHOLD` | Replace literal with TOML read                          |
+| [`.github/workflows/python-tests.yml`](../.github/workflows/python-tests.yml)  | soft-gate step   | Replace literal with TOML read                          |
+| [`ai-track-docs/ci-baseline.md`](ci-baseline.md)                               | threshold table  | Add TOML key column                                     |
 
 ---
 
