@@ -180,6 +180,7 @@ def test_validate_year_empty():
 def test_add_book_emits_log(log_records):
     """add_book emits a structured log with op=add_book, status=ok."""
     collection = BookCollection()
+    log_records.clear()  # discard the load_books record from __init__
     collection.add_book("Dune", "Frank Herbert", 1965)
     assert len(log_records) == 1
     record = json.loads(log_records[0].getMessage())
@@ -203,6 +204,7 @@ def test_remove_book_ok_emits_log(log_records):
 def test_remove_book_not_found_emits_log(log_records):
     """remove_book emits status=not_found when the title is absent."""
     collection = BookCollection()
+    log_records.clear()  # discard the load_books record from __init__
     collection.remove_book("Ghost Title")
     record = json.loads(log_records[0].getMessage())
     assert record["op"] == "remove_book"
@@ -212,10 +214,52 @@ def test_remove_book_not_found_emits_log(log_records):
 def test_mark_as_read_not_found_emits_log(log_records):
     """mark_as_read emits status=not_found when the title is absent."""
     collection = BookCollection()
+    log_records.clear()  # discard the load_books record from __init__
     collection.mark_as_read("Ghost Title")
     record = json.loads(log_records[0].getMessage())
     assert record["op"] == "mark_as_read"
     assert record["status"] == "not_found"
+
+
+# ---------------------------------------------------------------------------
+# books.BookCollection — load_books structured logging (Walk Ex9)
+# ---------------------------------------------------------------------------
+
+def test_load_books_ok_emits_log(log_records, tmp_path, monkeypatch):
+    """load_books emits status=ok with count of books loaded."""
+    data_file = tmp_path / "books.json"
+    data_file.write_text(
+        '[{"title":"Dune","author":"Frank Herbert","year":1965,"read":false}]'
+    )
+    monkeypatch.setattr(books, "DATA_FILE", str(data_file))
+    BookCollection()
+    record = json.loads(log_records[0].getMessage())
+    assert record["op"] == "load_books"
+    assert record["status"] == "ok"
+    assert record["count"] == 1
+    assert "elapsed_ms" in record
+
+
+def test_load_books_file_not_found_emits_log(log_records, tmp_path, monkeypatch):
+    """load_books emits status=file_not_found when data.json is absent."""
+    monkeypatch.setattr(books, "DATA_FILE", str(tmp_path / "no_such_file.json"))
+    BookCollection()
+    record = json.loads(log_records[0].getMessage())
+    assert record["op"] == "load_books"
+    assert record["status"] == "file_not_found"
+    assert "elapsed_ms" in record
+
+
+def test_load_books_corrupt_emits_log(log_records, tmp_path, monkeypatch, capsys):
+    """load_books emits status=corrupt when data.json is not valid JSON."""
+    data_file = tmp_path / "data.json"
+    data_file.write_text("NOT VALID JSON {{")
+    monkeypatch.setattr(books, "DATA_FILE", str(data_file))
+    BookCollection()
+    record = json.loads(log_records[0].getMessage())
+    assert record["op"] == "load_books"
+    assert record["status"] == "corrupt"
+    assert "elapsed_ms" in record
 
 
 # ---------------------------------------------------------------------------
