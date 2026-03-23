@@ -12,6 +12,8 @@ import resilience
 from books import Book, BookCollection
 from utils import (
     _book_status_label,
+    _flag,
+    _strict_year_enabled,
     _validate_year,
     get_book_details,
     get_user_choice,
@@ -597,6 +599,48 @@ def test_find_books_by_author_empty_string_returns_empty():
     collection.add_book("1984", "George Orwell", 1949)
     result = collection.find_books_by_author("")
     assert result == []
+
+
+# ---------------------------------------------------------------------------
+# Feature flags — _flag helper + BOOK_STRICT_YEAR  (Run Ex13)
+# ---------------------------------------------------------------------------
+
+def test_flag_default_true_when_unset(monkeypatch):
+    """_flag(name, default=True) returns True when the env var is absent."""
+    monkeypatch.delenv("TEST_FLAG_EX13", raising=False)
+    assert _flag("TEST_FLAG_EX13", default=True) is True
+
+
+def test_flag_off_when_zero(monkeypatch):
+    """_flag(name) returns False when the env var is set to '0'."""
+    monkeypatch.setenv("TEST_FLAG_EX13", "0")
+    assert _flag("TEST_FLAG_EX13", default=True) is False
+
+
+def test_validate_year_strict_on_rejects_out_of_range(monkeypatch):
+    """BOOK_STRICT_YEAR=1: _validate_year returns 0 for year < 1 or implausibly large.
+
+    Verifies the ON mode of the BOOK_STRICT_YEAR flag gates year-range
+    validation correctly — year 5000 and year 0 are both rejected.
+    """
+    monkeypatch.setenv("BOOK_STRICT_YEAR", "1")
+    assert _validate_year("5000") == 0
+    assert _validate_year("0") == 0
+    assert _validate_year("-5") == 0
+    # boundary: current year is valid
+    import datetime
+    assert _validate_year(str(datetime.date.today().year)) != 0
+
+
+def test_validate_year_strict_off_accepts_any_integer(monkeypatch):
+    """BOOK_STRICT_YEAR=0 (default): _validate_year accepts large years unchanged.
+
+    Verifies the OFF mode preserves backward-compatible behaviour — year 5000
+    is silently accepted as before Run Ex13.
+    """
+    monkeypatch.setenv("BOOK_STRICT_YEAR", "0")
+    assert _validate_year("5000") == 5000
+    assert _validate_year("1") == 1
 
 
 def test_list_books_returns_live_reference():

@@ -1,6 +1,7 @@
 # Feature Flags — `book-app-project`
 
 Generated: 2026-03-20 (Walk Ex13)  
+Last updated: 2026-03-23 (Run Ex13 — \_flag helper, BOOK_STRICT_YEAR)  
 Scope: `samples/book-app-project/`
 
 This document records all feature flags (environment-variable toggles) used in the
@@ -10,10 +11,11 @@ book-app-project, their lifecycle, and how to validate both ON and OFF states.
 
 ## Overview
 
-| Flag             | Module     | Default      | ON value           | OFF value | Since              |
-| ---------------- | ---------- | ------------ | ------------------ | --------- | ------------------ |
-| `BOOK_EMOJI`     | `utils.py` | ON (emoji)   | unset or `1`       | `0`       | Crawl Ex (initial) |
-| `BOOK_LOG_LEVEL` | `books.py` | OFF (silent) | `INFO`, `DEBUG`, … | unset     | Walk Ex9           |
+| Flag               | Module     | Default       | ON value           | OFF value    | Since              |
+| ------------------ | ---------- | ------------- | ------------------ | ------------ | ------------------ |
+| `BOOK_EMOJI`       | `utils.py` | ON (emoji)    | unset or `1`       | `0`          | Crawl Ex (initial) |
+| `BOOK_LOG_LEVEL`   | `books.py` | OFF (silent)  | `INFO`, `DEBUG`, … | unset        | Walk Ex9           |
+| `BOOK_STRICT_YEAR` | `utils.py` | OFF (lenient) | `1`                | unset or `0` | Run Ex13           |
 
 ---
 
@@ -230,3 +232,147 @@ To remove `BOOK_EMOJI` entirely from the codebase:
 2. Inline `"✅ Read" if book.read else "📖 Unread"` into `_book_status_label` (or fold into `print_books`)
 3. Delete the 4 emoji-related tests (keep `test_print_books_unread`, `test_print_books_read`)
 4. Remove `book_emoji` matrix dimension from `.github/workflows/python-tests.yml`
+
+---
+
+## Run Track — Flag Helper Pattern (Run Ex13)
+
+The Run track introduces a **generic `_flag()` helper** in `utils.py` that replaces bespoke env-var reads throughout the module. All existing flags (`BOOK_EMOJI`) and new flags (`BOOK_STRICT_YEAR`) now share one resolution function with consistent semantics and telemetry.
+
+### `_flag()` helper
+
+```python
+# utils.py
+def _flag(name: str, *, default: bool = True) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        result = default
+    else:
+        result = raw != "0"
+    _flag_logger.debug(json.dumps({"op": "flag_eval", "flag": name, "value": result, "raw": raw}))
+    return result
+```
+
+**Convention:** absent → `default`; `"0"` → `False`; any other value → `True`.
+
+**Telemetry:** every evaluation emits a `DEBUG` record to `book_app.utils` logger. To see flag decisions:
+
+```powershell
+$env:BOOK_LOG_LEVEL = "DEBUG"; python book_app.py list
+# stderr: {"op": "flag_eval", "flag": "BOOK_EMOJI", "value": true, "raw": null}
+#         {"op": "flag_eval", "flag": "BOOK_EMOJI", "value": true, "raw": null}  (once per book in list)
+```
+
+---
+
+## Flag: `BOOK_STRICT_YEAR`
+
+### Purpose
+
+Gates the **year-range validation** in `_validate_year()`. When ON, years outside `[1, current_year + 1]` are rejected (return `0`). Default is **OFF** to preserve backward compatibility: existing deployments that never set `BOOK_STRICT_YEAR` see no behaviour change.
+
+### Implementation
+
+```python
+# utils.py
+def _strict_year_enabled() -> bool:
+    return _flag("BOOK_STRICT_YEAR", default=False)
+
+def _validate_year(year_str: str) -> int:
+    candidate = year_str[1:] if year_str.startswith("-") else year_str
+    if not candidate.isdigit():
+        return 0
+    year = int(year_str)
+    if _strict_year_enabled():
+        max_year = datetime.date.today().year + 1
+        if year < 1 or year > max_year:
+            return 0
+    return year
+```
+
+### Lifecycle
+
+| Stage               | Description                                                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Creation**        | Run Ex13 — gates stricter plausibility check behind a flag so no existing test or deployment is affected                                                                            |
+| **Default state**   | **OFF** (`BOOK_STRICT_YEAR` unset) — `_validate_year("5000")` returns `5000` as before                                                                                              |
+| **Enable (ON)**     | Set `BOOK_STRICT_YEAR=1`. `_validate_year("5000")` returns `0`; `_validate_year("-5")` returns `0`                                                                                  |
+| **Disable (OFF)**   | Unset `BOOK_STRICT_YEAR` or set to `"0"`                                                                                                                                            |
+| **When to promote** | When all deployments are satisfied with [1, current_year+1] as the permanent rule — remove the flag and the `if _strict_year_enabled():` branch, make the range check unconditional |
+| **When to retire**  | If the strict validation is not adopted or causes user friction — delete `_strict_year_enabled()` and remove the `if` block                                                         |
+
+### How to set / unset
+
+```powershell
+# ON — year 5000 rejected
+$env:BOOK_STRICT_YEAR = "1"
+python -c "from utils import _validate_year; print(_validate_year('5000'))"
+# 0
+
+# OFF (default) — year 5000 accepted
+Remove-Item Env:BOOK_STRICT_YEAR
+python -c "from utils import _validate_year; print(_validate_year('5000'))"
+# 5000
+```
+
+```bash
+# ON
+BOOK_STRICT_YEAR=1 python -c "from utils import _validate_year; print(_validate_year('5000'))"
+# 0
+
+# OFF (default)
+python -c "from utils import _validate_year; print(_validate_year('5000'))"
+# 5000
+```
+
+### Before / after evidence (Run Ex13)
+
+```
+BEFORE (BOOK_STRICT_YEAR unset or 0):
+  _validate_year('5000') → 5000   # out-of-range year silently accepted
+  _validate_year('-5')   → 0      # negative string: isdigit() guard already catches this
+  _validate_year('0')    → 0      # zero: isdigit() guard catches this
+
+AFTER (BOOK_STRICT_YEAR=1):
+  _validate_year('5000') → 0      # rejected by range guard [1, current_year+1]
+  _validate_year('1965') → 1965   # valid historical year accepted
+  _validate_year('1')    → 1      # boundary min accepted
+```
+
+### Test coverage
+
+| Test                                                | Flag state              | What is verified                                  |
+| --------------------------------------------------- | ----------------------- | ------------------------------------------------- |
+| `test_flag_default_true_when_unset`                 | `TEST_FLAG_EX13` absent | `_flag(name, default=True)` returns `True`        |
+| `test_flag_off_when_zero`                           | `TEST_FLAG_EX13=0`      | `_flag(name, default=True)` returns `False`       |
+| `test_validate_year_strict_on_rejects_out_of_range` | `BOOK_STRICT_YEAR=1`    | years 5000, 0, -5 return 0; current year accepted |
+| `test_validate_year_strict_off_accepts_any_integer` | `BOOK_STRICT_YEAR=0`    | year 5000 returns 5000 (backward compat)          |
+
+### Rollback
+
+To disable without touching code: `unset BOOK_STRICT_YEAR` (or set to `"0"`).
+
+To remove from codebase entirely:
+
+1. Delete `_strict_year_enabled()` from `utils.py`
+2. Remove the `if _strict_year_enabled():` block from `_validate_year`
+3. Remove `import datetime` if no longer used by other code
+4. Delete the 4 `BOOK_STRICT_YEAR` tests from `test_books.py`
+
+---
+
+## Updated local validation — all three flags
+
+```powershell
+cd samples/book-app-project
+
+# BOOK_EMOJI ON (default), BOOK_STRICT_YEAR OFF (default)
+pytest tests/ -q --tb=short
+# expected: 59 passed
+
+# BOOK_EMOJI OFF, BOOK_STRICT_YEAR ON
+$env:BOOK_EMOJI = "0"; $env:BOOK_STRICT_YEAR = "1"
+pytest tests/ -q --tb=short
+# expected: 59 passed
+Remove-Item Env:BOOK_EMOJI; Remove-Item Env:BOOK_STRICT_YEAR
+```

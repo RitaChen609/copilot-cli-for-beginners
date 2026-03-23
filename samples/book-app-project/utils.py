@@ -4,7 +4,52 @@ All functions in this module are pure I/O (print / input) with no side effects
 on the book data. They can be replaced or extended without touching business
 logic in books.py.
 """
+import datetime
+import logging
 import os
+
+# ---------------------------------------------------------------------------
+# Feature-flag telemetry logger
+# Off by default (NullHandler); activated by BOOK_LOG_LEVEL=DEBUG.
+# Consistent with the book_app.books and book_app.resilience loggers.
+# ---------------------------------------------------------------------------
+_flag_logger = logging.getLogger("book_app.utils")
+_flag_logger.addHandler(logging.NullHandler())
+
+_env_level = os.environ.get("BOOK_LOG_LEVEL", "").upper()
+if _env_level:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(message)s"))
+    _flag_logger.addHandler(_handler)
+    _flag_logger.setLevel(getattr(logging, _env_level, logging.INFO))
+
+
+def _flag(name: str, *, default: bool = True) -> bool:
+    """Read a boolean feature flag from an environment variable.
+
+    Convention:
+      - env var absent        → returns ``default``
+      - env var value == "0"  → returns ``False``
+      - any other value       → returns ``True``
+
+    Emits a DEBUG telemetry record to ``book_app.utils`` on every evaluation
+    so flag state changes are visible when BOOK_LOG_LEVEL=DEBUG.
+
+    Args:
+        name:    Name of the environment variable (e.g. "BOOK_EMOJI").
+        default: Value returned when the variable is not set.
+
+    Returns:
+        Resolved boolean flag state.
+    """
+    raw = os.environ.get(name)
+    if raw is None:
+        result = default
+    else:
+        result = raw != "0"
+    import json as _json  # local import — only needed at DEBUG level
+    _flag_logger.debug(_json.dumps({"op": "flag_eval", "flag": name, "value": result, "raw": raw}))
+    return result
 
 
 def _emoji_enabled() -> bool:
@@ -12,8 +57,20 @@ def _emoji_enabled() -> bool:
 
     Set the environment variable BOOK_EMOJI=0 to disable emoji in status labels.
     Any other value (or absent) leaves emoji on.
+    Delegates to _flag() for consistent resolution and telemetry.
     """
-    return os.environ.get("BOOK_EMOJI", "1") != "0"
+    return _flag("BOOK_EMOJI", default=True)
+
+
+def _strict_year_enabled() -> bool:
+    """Return True when strict year-range validation is enabled.
+
+    When ON (BOOK_STRICT_YEAR=1), _validate_year rejects years outside
+    [1, current_year + 1] and returns 0 for out-of-range values.
+    Default: OFF — the legacy behaviour (any positive integer accepted) is
+    preserved so existing deployments are unaffected.
+    """
+    return _flag("BOOK_STRICT_YEAR", default=False)
 
 
 def print_menu():
@@ -38,14 +95,25 @@ def _validate_year(year_str: str) -> int:
     Returns 0 for any non-numeric or empty input — never raises.
     This is the single validation boundary for all user-supplied year values.
 
+    When BOOK_STRICT_YEAR=1 is set, also returns 0 for years outside the
+    range [1, current_year + 1].  The default behaviour (OFF) accepts any
+    positive integer so existing deployments are unaffected.
+
     Args:
         year_str: Raw string from user input.
 
     Returns:
-        Parsed year as int, or 0 on invalid input.
+        Parsed year as int, or 0 on invalid input (or out-of-range when strict).
     """
     candidate = year_str[1:] if year_str.startswith("-") else year_str
-    return int(year_str) if candidate.isdigit() else 0
+    if not candidate.isdigit():
+        return 0
+    year = int(year_str)
+    if _strict_year_enabled():
+        max_year = datetime.date.today().year + 1
+        if year < 1 or year > max_year:
+            return 0
+    return year
 
 
 def get_book_details():
@@ -77,6 +145,7 @@ def _book_status_label(book) -> str:
     if _emoji_enabled():
         return "✅ Read" if book.read else "📖 Unread"
     return "[Read]" if book.read else "[Unread]"
+
 
 
 def print_books(books):
