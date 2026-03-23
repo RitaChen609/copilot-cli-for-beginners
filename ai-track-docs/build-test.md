@@ -173,6 +173,28 @@ Locally, `python scripts/run-tests.py` runs lint then tests in one command.
 - `test_save_books_preserves_original_on_write_error` — monkeypatches `json.dump` to raise; asserts original content is unchanged.
 - `test_save_books_no_tmp_file_left_after_error` — same setup; asserts `.tmp` is removed.
 
+## Contract / boundary tests (`BookCollection`)
+
+Contract tests pin the **current observable behaviour** at key boundaries so that intentional future changes are visible as explicit test updates. They live in the `# contract / boundary tests (Run Ex5)` section of `tests/test_books.py`.
+
+### Pinned contracts
+
+| Test                                                   | Boundary                            | Current behaviour                                                       | Rationale                                                                 |
+| ------------------------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `test_add_book_empty_title_is_stored`                  | `add_book(title="")`                | Accepted without raising                                                | No validation guard exists; pin so a future ValueError guard is visible   |
+| `test_add_book_empty_author_is_stored`                 | `add_book(author="")`               | Accepted without raising                                                | Same as above for the author field                                        |
+| `test_find_book_by_title_empty_string_returns_none`    | `find_book_by_title("")`            | Returns `None` (no match)                                               | Empty query must not accidentally match real books                        |
+| `test_find_books_by_author_empty_string_returns_empty` | `find_books_by_author(\"\")`        | Returns `[]` (exact match — `\"\" == author` only when author is empty) | Pins exact-match contract; a future switch to substring would be explicit |
+| `test_list_books_returns_live_reference`               | `list_books()` return value         | Returns the live internal list                                          | Callers must not mutate; documents encapsulation choice                   |
+| `test_load_books_unknown_field_raises_type_error`      | `load_books()` with extra JSON keys | Raises `TypeError`                                                      | `Book(**b)` fails on unknown fields; no forward-compat guard today        |
+
+### How to update a contract boundary
+
+1. **Change the implementation** in `books.py`.
+2. **Update the corresponding contract test** in the same PR with a comment explaining what changed and why.
+3. **Update this table** to reflect the new behaviour.
+4. If the change affects serialised data (e.g. new fields in `data.json`), update `dependency-notes.md` and the `ai-track-docs/SYSTEM-OVERVIEW.md` primary sample table.
+
 ## JavaScript Sample
 
 ```bash

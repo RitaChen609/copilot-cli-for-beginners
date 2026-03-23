@@ -451,3 +451,91 @@ def test_list_books_returns_books():
     result = collection.list_books()
     assert len(result) == 1
     assert result[0].title == "1984"
+
+
+# ---------------------------------------------------------------------------
+# books.BookCollection — contract / boundary tests  (Run Ex5)
+#
+# These tests document the CURRENT contract at key boundaries.  If behaviour
+# changes intentionally, update the assertions here in the same PR so the
+# contract stays in sync with the implementation.
+# ---------------------------------------------------------------------------
+
+def test_add_book_empty_title_is_stored():
+    """Contract: add_book() accepts an empty string title without raising.
+
+    Rationale: no validation guard exists today.  This test pins the current
+    behaviour so any future change (e.g. raising ValueError) is a deliberate,
+    visible contract break.
+    """
+    collection = BookCollection()
+    book = collection.add_book("", "Some Author", 2000)
+    assert book.title == ""
+    assert len(collection.books) == 1
+
+
+def test_add_book_empty_author_is_stored():
+    """Contract: add_book() accepts an empty string author without raising.
+
+    Rationale: mirrors the empty-title contract above for the author field.
+    """
+    collection = BookCollection()
+    book = collection.add_book("Dune", "", 1965)
+    assert book.author == ""
+    assert len(collection.books) == 1
+
+
+def test_find_book_by_title_empty_string_returns_none():
+    """Contract: find_book_by_title('') returns None when no book has an empty title.
+
+    Rationale: an empty query must not accidentally match a real book.  If a
+    book with title='' is later stored, this constraint must be re-evaluated.
+    """
+    collection = BookCollection()
+    collection.add_book("Dune", "Frank Herbert", 1965)
+    assert collection.find_book_by_title("") is None
+
+
+def test_find_books_by_author_empty_string_returns_empty():
+    """Contract: find_books_by_author('') returns [] — exact match, not substring.
+
+    Rationale: the implementation uses ``book.author.lower() == key`` (exact
+    case-insensitive match), so an empty query only matches books whose author
+    field is literally ''.  This pins the exact-match contract so a future
+    switch to substring matching is a visible, deliberate change.
+    """
+    collection = BookCollection()
+    collection.add_book("Dune", "Frank Herbert", 1965)
+    collection.add_book("1984", "George Orwell", 1949)
+    result = collection.find_books_by_author("")
+    assert result == []
+
+
+def test_list_books_returns_live_reference():
+    """Contract: list_books() returns the live internal list, not a copy.
+
+    Rationale: callers must not mutate the returned list; this test documents
+    the current encapsulation behaviour.  If a defensive copy is added later,
+    update this test and note the change in the PR.
+    """
+    collection = BookCollection()
+    collection.add_book("Dune", "Frank Herbert", 1965)
+    result = collection.list_books()
+    assert result is collection.books
+
+
+def test_load_books_unknown_field_raises_type_error(tmp_path, monkeypatch):
+    """Contract: load_books() raises TypeError when data.json contains unknown fields.
+
+    Rationale: Book(**b) passes all JSON keys as kwargs; extra keys not declared
+    on the dataclass cause a TypeError.  This test documents that load_books()
+    does NOT silently ignore unknown fields today.  If forward-compatibility is
+    added (e.g. filtering keys before constructing Book), update this test.
+    """
+    data_file = tmp_path / "data.json"
+    data_file.write_text(
+        '[{"title":"Dune","author":"Frank Herbert","year":1965,"read":false,"unknown_field":"surprise"}]'
+    )
+    monkeypatch.setattr(books, "DATA_FILE", str(data_file))
+    with pytest.raises(TypeError):
+        BookCollection()
