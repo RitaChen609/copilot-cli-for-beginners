@@ -314,3 +314,96 @@ git revert 106eb6e
 - [ ] Track footer has exercise number, branch, base branch, commit SHA
 - [ ] `python scripts/validate-arch.py` passes (if arch diagram was touched)
 - [ ] gitleaks CI job green (no new secrets outside allowlist)
+
+---
+
+## Run Track — PR Hygiene (Run Ex11)
+
+The Run track adds a systematic **AI / Reviewer Checklist** and a **Findings & Responses** section to the PR body template. These two sections close the gap between "PR written" and "PR reviewed" by making the author walk through five risk domains before any human reviewer looks at the code.
+
+The template lives in `.github/PULL_REQUEST_TEMPLATE.md` (upgraded from Walk track in Run Ex11).
+
+---
+
+### New sections
+
+#### AI / Reviewer Checklist
+
+Five domains, each represented as a checkbox group:
+
+| Domain            | What to check                                                                 |
+| ----------------- | ----------------------------------------------------------------------------- |
+| **Correctness**   | Logic changes have tests; edge cases covered; no silent failures              |
+| **Test Coverage** | New paths tested; hard-gate (75%) not dropped; brittle assertions replaced    |
+| **Security**      | No secrets; no unvalidated external input; gitleaks scan clean                |
+| **Performance**   | No O(n²) loop added; timing log records show no regression; benchmarks stable |
+| **Documentation** | Relevant `ai-track-docs/` doc updated; Run ExN validation section added       |
+
+**Workflow:** Author walks through the checklist before opening the PR. Any box that cannot be ticked triggers a code change or an explicit note explaining why it is N/A.
+
+#### Findings & Responses
+
+A bulleted list of every non-trivial checklist finding with the action taken:
+
+```markdown
+## Findings & Responses
+
+- **[Test Coverage] Finding**: `test_add_book_emits_log` asserted `len(log_records)==1`
+  but after `save_books` started emitting, the count became 2.
+  → **Response**: Replaced `len` assertion with `op`-field filter; test now
+  future-proof against additional log records from other operations.
+
+- **[Security] Finding**: No new external inputs introduced.
+  → **Response**: N/A — checklist passes.
+```
+
+If every domain passes cleanly, write: `No findings — all checklist items passed.`
+
+---
+
+### Writing guide — Findings & Responses
+
+- **One bullet per distinct finding.** Do not bundle unrelated observations.
+- **Format:** `**[Domain] Finding**: <description>  →  **Response**: <action taken or reasoning>.`
+- **Be specific:** name the file, function, and line count affected. Reviewers use this to verify the fix.
+- **Document tradeoffs:** if two valid approaches exist and you chose one, explain why.
+
+---
+
+### Retrospective example — Run Ex11 (this exercise)
+
+> Applied to PR #42, commit `<sha>`
+
+**Review Focus**
+
+- **`.github/PULL_REQUEST_TEMPLATE.md` — new checklist section**: confirm `continue-on-error` is NOT present (template is a human checklist, not CI automation).
+- **`.github/PULL_REQUEST_TEMPLATE.md` — Track footer**: confirm wording updated from "Walk" to "Run".
+- **`ai-track-docs/pr-hygiene.md` — Run Ex11 section**: confirm it explains both new sections, includes the writing guide, and the retrospective example is filled in.
+
+**AI / Reviewer Checklist — Run Ex11 self-assessment**
+
+| Domain        | Finding                                                                                | Response |
+| ------------- | -------------------------------------------------------------------------------------- | -------- |
+| Correctness   | Template is a doc-only change; no logic to test. All existing tests unaffected.        | ✅ Pass  |
+| Test Coverage | No code changed; 55 tests still pass, 96% coverage.                                    | ✅ Pass  |
+| Security      | No secrets or external inputs. Template comments contain no credentials.               | ✅ Pass  |
+| Performance   | Doc-only; no runtime code path altered.                                                | ✅ Pass  |
+| Documentation | `pr-hygiene.md` updated with Run Ex11 section. No new terms requiring GLOSSARY update. | ✅ Pass  |
+
+**Findings & Responses** — No findings — all checklist items passed.
+
+---
+
+### Run track checklist — full
+
+- [ ] Subject ≤ 72 chars, imperative mood
+- [ ] Body uses all 7 Run template sections (Summary, Review Focus, Verification Steps, Risk & Rollback, AI/Reviewer Checklist, Findings & Responses, Track)
+- [ ] Review Focus has 3–5 bullets, each naming a specific file + invariant
+- [ ] Verification steps include the standard quality-gate block (`ruff`, `pytest --cov`)
+- [ ] Expected output stated for every command
+- [ ] AI / Reviewer Checklist — all 5 domains checked or explicitly N/A
+- [ ] Findings & Responses — every non-trivial finding documented with action taken
+- [ ] Rollback is `git revert <sha>` with a reason
+- [ ] Track footer has exercise number, branch, base branch, commit SHA
+- [ ] `python scripts/refresh-arch.py --check` passes (if source imports changed)
+- [ ] gitleaks CI job green (no new secrets outside allowlist)
