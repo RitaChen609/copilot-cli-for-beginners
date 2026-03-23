@@ -30,6 +30,8 @@ monkeypatch to avoid real delays::
     monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)
 """
 
+import json
+import logging
 import time
 from collections.abc import Callable
 from typing import TypeVar
@@ -42,6 +44,15 @@ T = TypeVar("T")
 MAX_RETRIES: int = 3
 BASE_DELAY: float = 0.1   # seconds
 BACKOFF_FACTOR: float = 2.0
+
+# ---------------------------------------------------------------------------
+# Structured logger (book_app.resilience)
+# Emits WARNING records when retry_with_backoff catches an exception and
+# decides to retry.  Off by default (NullHandler) — activate via
+# BOOK_LOG_LEVEL env var or by configuring the parent 'book_app' logger.
+# ---------------------------------------------------------------------------
+_logger = logging.getLogger("book_app.resilience")
+_logger.addHandler(logging.NullHandler())
 
 # Test seam: replaced by tests via monkeypatch so unit tests run without
 # sleeping. Production code must NOT import _SLEEP directly from this module.
@@ -82,8 +93,15 @@ def retry_with_backoff(
     for attempt in range(max_retries + 1):
         try:
             return func()
-        except exceptions:
+        except exceptions as exc:
             if attempt == max_retries:
                 raise
+            _logger.warning(json.dumps({
+                "op": "retry",
+                "attempt": attempt + 1,
+                "max_retries": max_retries,
+                "delay_s": round(delay, 3),
+                "exc": type(exc).__name__,
+            }))
             _SLEEP(delay)
             delay *= backoff_factor

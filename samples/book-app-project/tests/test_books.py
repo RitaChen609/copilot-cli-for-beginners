@@ -215,8 +215,10 @@ def test_add_book_emits_log(log_records):
     collection = BookCollection()
     log_records.clear()  # discard the load_books record from __init__
     collection.add_book("Dune", "Frank Herbert", 1965)
-    assert len(log_records) == 1
-    record = json.loads(log_records[0].getMessage())
+    # Run Ex9: save_books also emits a record now; filter by op.
+    matching = [r for r in log_records if json.loads(r.getMessage())["op"] == "add_book"]
+    assert len(matching) == 1
+    record = json.loads(matching[0].getMessage())
     assert record["op"] == "add_book"
     assert record["status"] == "ok"
     assert "elapsed_ms" in record
@@ -229,7 +231,10 @@ def test_remove_book_ok_emits_log(log_records):
     collection.add_book("1984", "George Orwell", 1949)
     log_records.clear()
     collection.remove_book("1984")
-    record = json.loads(log_records[0].getMessage())
+    # Run Ex9: save_books also emits; find the remove_book record explicitly.
+    matching = [r for r in log_records if json.loads(r.getMessage())["op"] == "remove_book"]
+    assert len(matching) == 1
+    record = json.loads(matching[0].getMessage())
     assert record["op"] == "remove_book"
     assert record["status"] == "ok"
 
@@ -420,8 +425,72 @@ def test_write_json_atomic_creates_file(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# utils — print_menu / get_user_choice / get_book_details  (Run Ex2)
+# Observability — structured log emission  (Run Ex9)
 # ---------------------------------------------------------------------------
+
+def test_retry_logs_retry_attempt(monkeypatch):
+    """retry_with_backoff emits a structured WARNING to book_app.resilience on each retry.
+
+    Verifies that transient failures are observable: the log record contains
+    op=retry, the attempt number, delay_s, and the exception class name.
+    """
+    import logging as _logging
+
+    records: list[_logging.LogRecord] = []
+
+    class _Collector(_logging.Handler):
+        def emit(self, record: _logging.LogRecord) -> None:
+            records.append(record)
+
+    log = _logging.getLogger("book_app.resilience")
+    collector = _Collector()
+    log.addHandler(collector)
+    log.setLevel(_logging.WARNING)
+
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)
+
+    call_count = {"n": 0}
+
+    def flaky() -> str:
+        call_count["n"] += 1
+        if call_count["n"] == 1:
+            raise OSError("transient")
+        return "ok"
+
+    result = resilience.retry_with_backoff(flaky, max_retries=1)
+    assert result == "ok"
+    assert len(records) == 1
+    payload = json.loads(records[0].getMessage())
+    assert payload["op"] == "retry"
+    assert payload["attempt"] == 1
+    assert "delay_s" in payload
+    assert payload["exc"] == "OSError"
+
+    log.removeHandler(collector)
+    log.setLevel(_logging.WARNING)
+
+
+def test_save_books_emits_ok_log(log_records):
+    """save_books emits a structured save_books ok log record (Run Ex9).
+
+    The record includes op=save_books, status=ok, elapsed_ms, and count
+    (number of records written), consistent with the load_books schema.
+    """
+    col = BookCollection()
+    col.add_book("Dune", "Frank Herbert", 1965)
+    save_logs = [
+        json.loads(r.getMessage())
+        for r in log_records
+        if json.loads(r.getMessage())["op"] == "save_books"
+    ]
+    assert len(save_logs) >= 1
+    first = save_logs[0]
+    assert first["status"] == "ok"
+    assert "elapsed_ms" in first
+    assert first["count"] == 1
+
+
+
 
 def test_print_menu(capsys):
     """print_menu() prints all five numbered options to stdout."""

@@ -120,7 +120,13 @@ class BookCollection:
         """
         records = [{"title": b.title, "author": b.author, "year": b.year, "read": b.read}
                    for b in self.books]
-        retry_with_backoff(lambda: _write_json_atomic(DATA_FILE, records))
+        t0 = time.monotonic()
+        try:
+            retry_with_backoff(lambda: _write_json_atomic(DATA_FILE, records))
+        except OSError:
+            _log("save_books", "error", _elapsed_ms(t0))
+            raise
+        _log("save_books", "ok", _elapsed_ms(t0), count=len(records))
 
     def add_book(self, title: str, author: str, year: int) -> Book:
         t0 = time.monotonic()
