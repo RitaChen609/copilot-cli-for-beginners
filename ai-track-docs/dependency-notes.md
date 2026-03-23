@@ -9,14 +9,17 @@ Python: 3.13.2 (CPython, Windows)
 
 The book-app sample has **zero runtime dependencies** beyond the Python standard library.
 
-All modules used by the application code (`books.py`, `utils.py`, `book_app.py`) rely exclusively on:
+All modules used by the application code (`books.py`, `utils.py`, `book_app.py`, `resilience.py`) rely exclusively on:
 
-| stdlib module | Used for                            |
-| ------------- | ----------------------------------- |
-| `json`        | Load/save `data.json`               |
-| `dataclasses` | `@dataclass` / `asdict` for `Book`  |
-| `typing`      | `List`, `Optional` type hints       |
-| `sys`, `os`   | Path manipulation in test bootstrap |
+| stdlib module     | Used for                                                 |
+| ----------------- | -------------------------------------------------------- |
+| `json`            | Load/save `data.json`                                    |
+| `dataclasses`     | `@dataclass` / `asdict` for `Book`                       |
+| `collections.abc` | `Callable` type hint in `resilience.py`                  |
+| `typing`          | `TypeVar` in `resilience.py`                             |
+| `time`            | Monotonic timing (`_elapsed_ms`) and sleep in retry loop |
+| `logging`         | Structured logger (`book_app.books`)                     |
+| `sys`, `os`       | CLI args, atomic file rename, path manipulation          |
 
 ---
 
