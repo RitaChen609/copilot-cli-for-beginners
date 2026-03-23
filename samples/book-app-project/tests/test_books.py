@@ -10,7 +10,14 @@ import pytest
 import books
 import resilience
 from books import Book, BookCollection
-from utils import _book_status_label, _validate_year, print_books
+from utils import (
+    _book_status_label,
+    _validate_year,
+    get_book_details,
+    get_user_choice,
+    print_books,
+    print_menu,
+)
 
 
 @pytest.fixture
@@ -375,3 +382,56 @@ def test_save_books_retries_transient_oserror(monkeypatch):
         data = books.json.load(f)
     assert len(data) == 2
     assert call_count["n"] == 2  # first attempt failed, second succeeded
+
+
+# ---------------------------------------------------------------------------
+# utils — print_menu / get_user_choice / get_book_details  (Run Ex2)
+# ---------------------------------------------------------------------------
+
+def test_print_menu(capsys):
+    """print_menu() prints all five numbered options to stdout."""
+    print_menu()
+    out = capsys.readouterr().out
+    assert "1." in out
+    assert "2." in out
+    assert "3." in out
+    assert "4." in out
+    assert "5." in out
+
+
+def test_get_user_choice(monkeypatch):
+    """get_user_choice() returns the stripped value from stdin."""
+    monkeypatch.setattr("builtins.input", lambda _: "  3  ")
+    assert get_user_choice() == "3"
+
+
+def test_get_book_details_valid(monkeypatch):
+    """get_book_details() returns (title, author, year) for valid input."""
+    responses = iter(["Dune", "Frank Herbert", "1965"])
+    monkeypatch.setattr("builtins.input", lambda _: next(responses))
+    title, author, year = get_book_details()
+    assert title == "Dune"
+    assert author == "Frank Herbert"
+    assert year == 1965
+
+
+def test_get_book_details_invalid_year_warns(monkeypatch, capsys):
+    """get_book_details() defaults year to 0 and prints a warning on bad input."""
+    responses = iter(["Dune", "Frank Herbert", "not-a-year"])
+    monkeypatch.setattr("builtins.input", lambda _: next(responses))
+    title, author, year = get_book_details()
+    assert year == 0
+    assert "Invalid year" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------
+# books.BookCollection — list_books  (Run Ex2)
+# ---------------------------------------------------------------------------
+
+def test_list_books_returns_books():
+    """list_books() returns the same collection as .books."""
+    collection = BookCollection()
+    collection.add_book("1984", "George Orwell", 1949)
+    result = collection.list_books()
+    assert len(result) == 1
+    assert result[0].title == "1984"
