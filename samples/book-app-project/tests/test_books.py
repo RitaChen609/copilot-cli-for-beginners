@@ -385,6 +385,22 @@ def test_save_books_retries_transient_oserror(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# books._write_json_atomic  (Run Ex3)
+# ---------------------------------------------------------------------------
+
+def test_write_json_atomic_creates_file(tmp_path):
+    """_write_json_atomic writes records to a new file; no .tmp file left behind."""
+    target = str(tmp_path / "out.json")
+    records = [{"title": "Dune", "author": "Frank Herbert", "year": 1965, "read": False}]
+    books._write_json_atomic(target, records)
+    with open(target) as f:
+        data = json.load(f)
+    assert len(data) == 1
+    assert data[0]["title"] == "Dune"
+    assert not os.path.exists(target + ".tmp")
+
+
+# ---------------------------------------------------------------------------
 # utils — print_menu / get_user_choice / get_book_details  (Run Ex2)
 # ---------------------------------------------------------------------------
 
