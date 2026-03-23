@@ -1,7 +1,7 @@
 # Backlog — `book-app-project`
 
 Generated: 2026-03-19  
-Last updated: 2026-03-20 (Walk Ex12 — added ITEM-6 through ITEM-10)  
+Last updated: 2026-03-23 (Run Ex12 — added ITEM-11 through ITEM-15, Run track epic)  
 Scope: `samples/book-app-project/` — Python CLI book collection app  
 Format: each item has a user story, acceptance criteria, code link(s), and a risk/effort estimate.
 
@@ -395,3 +395,228 @@ gh issue create --title "ITEM-1: Duplicate-title guard in add_book" \
 ```
 
 Repeat for each item, adjusting the `sed` range.
+
+---
+
+## Run Track Epic — Reliability, Observability, and Input Hardening
+
+**Epic scope:** Close gaps identified by run-track analysis (Ex12 backlog grooming session, 2026-03-23).  
+**Analysis method:** Copilot chat review of `books.py`, `book_app.py`, `utils.py`, `resilience.py`, and `tests/test_books.py` against the OWASP Top 10, current test coverage gaps, and UX failure modes.  
+**Baseline at epic creation:** 55 tests, books.py 94%, utils.py 100%, resilience.py 100%, TOTAL 96%, Python 3.13.2.  
+**Tracker:** GitHub Issues disabled for this repo. Items tracked here. See header for DevOps import instructions.  
+**Priority order:** ITEM-11 (safety) → ITEM-12 (observability) → ITEM-13 (data integrity) → ITEM-14 (coverage) → ITEM-15 (performance).
+
+---
+
+## ITEM-11 — Graceful `OSError` handling in `book_app.py` CLI entry point
+
+**Type:** Reliability  
+**Priority:** High  
+**Effort:** XS  
+**Good first task:** Yes — single-file change, no test infrastructure changes required
+
+### User Story
+
+> As a CLI user, when the disk is full or permissions are wrong, I want a clear error message instead of a Python traceback so that I understand what went wrong and how to recover.
+
+### Problem observed
+
+[`book_app.py`](../samples/book-app-project/book_app.py) calls `collection.add_book(...)`, `collection.mark_as_read(...)`, and `collection.remove_book(...)` without catching `OSError`. If `save_books()` exhausts its retries (see [`resilience.py`](../samples/book-app-project/resilience.py)), the raw `OSError` propagates to the top-level loop and the user sees a Python traceback. This is a poor UX and leaks internal paths in the error message.
+
+### Acceptance Criteria
+
+- [ ] The `add_book`, `mark_as_read`, and `remove_book` handler clauses in [`book_app.py`](../samples/book-app-project/book_app.py) catch `OSError` and print: `"Error: could not save your changes ({err}). Check disk space and permissions."`.
+- [ ] The collection is not corrupted — the in-memory state may be ahead of disk but the existing data file remains intact (already guaranteed by the atomic write in `_write_json_atomic`).
+- [ ] A new test `test_add_book_save_ioerror_prints_message` in `tests/test_books.py` (or a new `tests/test_book_app.py`) patches `BookCollection.save_books` to raise `OSError("disk full")` and asserts that `capsys.readouterr().out` contains `"Error: could not save"`.
+- [ ] `ruff check .` clean (no bare `except` — must be `except OSError as err:`).
+
+### Code pointers
+
+| File                                                                     | Lines                                                      | Notes                                       |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------- |
+| [`book_app.py`](../samples/book-app-project/book_app.py)                 | `add_book` / `mark_as_read` / `remove_book` handler blocks | Wrap in `try: ... except OSError as err:`   |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | new section                                                | `test_add_book_save_ioerror_prints_message` |
+
+### Delegation / Patch Plan for ITEM-11
+
+This is the **fully worked delegation plan** demonstrating how this item would be handed to an agent or new contributor.
+
+#### Context handed to the agent
+
+> **Repo:** `copilot-cli-for-beginners` · **Branch base:** `learn/run/rita-ex12-backlog-grooming`  
+> **File:** `samples/book-app-project/book_app.py`  
+> **Goal:** Catch `OSError` from `save_books` in the CLI entry point and print a user-friendly message.
+
+#### Step-by-step patch
+
+1. In `book_app.py` locate the `"1"` (add book) handler block. Wrap the `collection.add_book(...)` call:
+
+   ```python
+   try:
+       collection.add_book(title, author, year)
+       print(f'Book "{title}" added.')
+   except OSError as err:
+       print(f"Error: could not save your changes ({err}). Check disk space and permissions.")
+   ```
+
+2. Repeat the same `try/except OSError` pattern for the `"3"` (mark as read) and `"4"` (remove book) handler blocks. The `except` branch in each case prints the message above (adjusted to match the operation) and does NOT call `sys.exit` — the user returns to the menu.
+
+3. Add a test: create a `BookCollection` with a monkeypatched `save_books` that raises `OSError("disk full")`. Call the `add_book` handler path directly (or use a helper that invokes the top-level loop with mocked `input`). Assert `capsys.readouterr().out` contains `"Error: could not save"`.
+
+#### Acceptance gate
+
+```bash
+cd samples/book-app-project
+ruff check .                           # expected: All checks passed!
+pytest tests/ -q --tb=short            # expected: N passed, ≥ 96 %
+```
+
+#### Risk
+
+- **Low** — additive `try/except` around existing call sites; atomic write already protects the data file.
+- **Rollback:** `git revert <sha>` — reverts three `try/except` wrappers in `book_app.py` and one test.
+
+---
+
+## ITEM-12 — `list_books` observability: add timing + structured log record
+
+**Type:** Observability  
+**Priority:** High  
+**Effort:** XS  
+**Good first task:** Yes — mirrors the existing `_log` pattern, two source lines + one test
+
+### User Story
+
+> As an operator, I want every `list_books` call to emit `{"op":"list_books","status":"ok","elapsed_ms":...,"count":...}` so that I can track collection-size trends without querying the data file.
+
+### Problem observed
+
+[`books.py` → `BookCollection.list_books`](../samples/book-app-project/books.py) returns `self.books` with no timing or log record. Every other read/write operation (`load_books`, `add_book`, `mark_as_read`, `remove_book`, `save_books`) is instrumented. `list_books` is the only public method with zero observability. At 96% coverage the two missing lines in `list_books` are a known gap.
+
+### Acceptance Criteria
+
+- [ ] `list_books()` wraps its body with `t0 = time.monotonic()` and calls `_log("list_books", "ok", _elapsed_ms(t0), count=len(self.books))` before returning.
+- [ ] Log record includes `op`, `status`, `elapsed_ms`, `count` — consistent with `load_books`.
+- [ ] New test `test_list_books_emits_log` in `tests/test_books.py` uses the existing `log_records` fixture and asserts `op == "list_books"`, `status == "ok"`, `"count" in record`.
+- [ ] `ai-track-docs/logging.md` operations table: add `list_books` row (`Always: ok + count`).
+- [ ] Coverage does not drop; ruff clean.
+
+### Code pointers
+
+| File                                                                     | Lines               | Notes                              |
+| ------------------------------------------------------------------------ | ------------------- | ---------------------------------- |
+| [`books.py`](../samples/book-app-project/books.py)                       | `list_books` method | Add `t0`, `_log`, return unchanged |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | log section         | Add `test_list_books_emits_log`    |
+| [`ai-track-docs/logging.md`](logging.md)                                 | ops table           | Add `list_books` row               |
+
+---
+
+## ITEM-13 — Duplicate-title guard in `add_book` (priority escalation from ITEM-1)
+
+**Type:** Data integrity  
+**Priority:** High  
+**Effort:** S  
+**Good first task:** Yes — one guard clause + one new log status + one test
+
+### User Story
+
+> As a reader, I want `add_book` to reject a title that already exists (case-insensitive) so that my collection never contains silent duplicates.
+
+### Problem observed
+
+ITEM-1 identified this gap at the crawl-track stage. It remains unimplemented. [`books.py` → `add_book`](../samples/book-app-project/books.py) calls `self.books.append(book)` unconditionally. The existing `find_book_by_title` method already provides the correct lookup — the guard is a one-liner.
+
+### Acceptance Criteria
+
+- [ ] `add_book(title, ...)` calls `self.find_book_by_title(title)` before appending. If a match is found, emit `_log("add_book", "duplicate", _elapsed_ms(t0), title=title)` and return `None`.
+- [ ] `save_books()` is NOT called on duplicate — no disk write.
+- [ ] Return type updated to `Book | None` with annotation.
+- [ ] New test `test_add_book_duplicate` asserts: collection length unchanged, return value is `None`, log record has `status == "duplicate"`.
+- [ ] All 55 existing tests pass. Ruff clean (ANN applied to `books.py`).
+
+### Code pointers
+
+| File                                                                     | Lines                 | Notes                                         |
+| ------------------------------------------------------------------------ | --------------------- | --------------------------------------------- |
+| [`books.py`](../samples/book-app-project/books.py)                       | `add_book` method     | Insert guard before `self.books.append(book)` |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | after `test_add_book` | Add `test_add_book_duplicate`                 |
+
+---
+
+## ITEM-14 — `utils.py` I/O function coverage: `print_menu`, `print_books`, `get_user_choice`
+
+**Type:** Test quality  
+**Priority:** Medium  
+**Effort:** S  
+**Good first task:** Yes — pytest `capsys` and `monkeypatch` patterns already used in the suite
+
+### User Story
+
+> As a maintainer, I want `print_menu`, `print_books`, and `get_user_choice` to have test coverage so that display regressions (e.g. wrong option numbers, missing labels) are caught automatically.
+
+### Problem observed
+
+ITEM-6 documented this gap at the walk-track stage. Still unimplemented. The three I/O functions in [`utils.py`](../samples/book-app-project/utils.py) are tested indirectly at best. `print_menu` and `print_books` write to stdout; `get_user_choice` reads from stdin. All are testable with `capsys` and `monkeypatch.setattr("builtins.input", ...)` — both are already used in the test suite.
+
+### Acceptance Criteria
+
+- [ ] `test_print_menu_contains_all_options` asserts the captured stdout contains `"1."`, `"2."`, `"3."`, `"4."`, `"5."`.
+- [ ] `test_print_books_empty` asserts captured stdout contains `"No books"` when the list is empty.
+- [ ] `test_print_books_nonempty` asserts at least one book title appears in captured stdout.
+- [ ] `test_get_user_choice_returns_stripped` patches `builtins.input` and asserts `get_user_choice()` strips whitespace.
+- [ ] `utils.py` coverage reaches ≥ 90% (currently 100% due to prior run-track improvements — confirm no regression).
+- [ ] All 55 existing tests pass.
+
+### Code pointers
+
+| File                                                                     | Lines                                          | Notes                 |
+| ------------------------------------------------------------------------ | ---------------------------------------------- | --------------------- |
+| [`utils.py`](../samples/book-app-project/utils.py)                       | `print_menu`, `print_books`, `get_user_choice` | Targeted by new tests |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | new `# utils.py I/O functions` section         | 4 new tests           |
+
+---
+
+## ITEM-15 — `retry_with_backoff` configurable parameters via function signature
+
+**Type:** Reliability / Testability  
+**Priority:** Medium  
+**Effort:** S  
+**Good first task:** No — requires care with ruff ANN rules and existing retry tests
+
+### User Story
+
+> As a developer, I want to override `max_retries`, `base_delay`, and `backoff_factor` per call site so that I can tune retry behaviour for different operations without changing module-level constants.
+
+### Problem observed
+
+[`resilience.py` → `retry_with_backoff`](../samples/book-app-project/resilience.py) hard-codes `MAX_RETRIES = 3`, `BASE_DELAY = 0.1`, `BACKOFF_FACTOR = 2.0` as module-level constants. The only way to test a single-retry scenario is to monkeypatch the constant, which is fragile. Accepting these as optional keyword arguments with the current defaults makes the function self-documenting and eliminates monkeypatching in tests.
+
+### Acceptance Criteria
+
+- [ ] `retry_with_backoff(fn, *, exceptions=(OSError,), max_retries=3, base_delay=0.1, backoff_factor=2.0)` — existing call sites (`books.py`) need no change (defaults match current constants).
+- [ ] Module-level constants `MAX_RETRIES`, `BASE_DELAY`, `BACKOFF_FACTOR` removed (or kept as defaults fed into the signature).
+- [ ] Existing test `test_retry_logs_retry_attempt` still passes unchanged.
+- [ ] New test `test_retry_custom_max_retries` calls `retry_with_backoff(fn, max_retries=1)` and asserts exactly one retry attempt is logged.
+- [ ] ANN annotations correct: `int`, `float`, `type[Exception] | tuple[type[Exception], ...]`.
+- [ ] `ruff check .` clean. All 55 existing tests pass.
+
+### Code pointers
+
+| File                                                                     | Lines                                | Notes                                                                            |
+| ------------------------------------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------- |
+| [`resilience.py`](../samples/book-app-project/resilience.py)             | `retry_with_backoff` signature, loop | Add keyword params; remove/alias module constants                                |
+| [`tests/test_books.py`](../samples/book-app-project/tests/test_books.py) | resilience section                   | Add `test_retry_custom_max_retries`; update existing if monkeypatching constants |
+
+---
+
+## Run track — prioritized summary
+
+| ID      | Title                                    | Type           | Priority | Effort | Good first task                        |
+| ------- | ---------------------------------------- | -------------- | -------- | ------ | -------------------------------------- |
+| ITEM-11 | `book_app.py` graceful OSError handling  | Reliability    | **High** | XS     | ✅ Yes — includes full delegation plan |
+| ITEM-12 | `list_books` structured log record       | Observability  | **High** | XS     | ✅ Yes                                 |
+| ITEM-13 | Duplicate-title guard in `add_book`      | Data integrity | **High** | S      | ✅ Yes                                 |
+| ITEM-14 | `utils.py` I/O function coverage         | Test quality   | Medium   | S      | ✅ Yes                                 |
+| ITEM-15 | `retry_with_backoff` configurable params | Reliability    | Medium   | S      | ⚠️ Requires ANN care                   |
+
+**Execution order recommendation:** ITEM-12 first (smallest, unblocks observability), then ITEM-13 (data integrity, uses existing `find_book_by_title`), then ITEM-11 (resilience layer), then ITEM-14 (coverage), then ITEM-15 (API change, most review-intensive).
