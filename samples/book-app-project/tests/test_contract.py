@@ -65,8 +65,7 @@ TYPE_MAP: dict[str, type] = {
 def _read_raw(path: str) -> list[dict]:
     """Read the raw JSON from *path* and return the parsed list."""
     with open(path) as fh:
-        data = json.load(fh)
-    return data
+        return json.load(fh)
 
 
 def _validate_schema(records: list[dict]) -> list[str]:

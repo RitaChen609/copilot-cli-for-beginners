@@ -93,7 +93,7 @@ def retry_with_backoff(
     for attempt in range(max_retries + 1):
         try:
             return func()
-        except exceptions as exc:
+        except exceptions as exc:  # noqa: PERF203 — try-except in loop is intentional; each retry attempt must catch its own exception
             if attempt == max_retries:
                 raise
             _logger.warning(json.dumps({
@@ -105,3 +105,4 @@ def retry_with_backoff(
             }))
             _SLEEP(delay)
             delay *= backoff_factor
+    raise RuntimeError("retry_with_backoff: unreachable")  # pragma: no cover

@@ -55,8 +55,9 @@ graph TD
         TOML["pyproject.toml\n(project config)\nsamples/book-app-project/pyproject.toml"]
 
         %% ── Dependency flow (import arrows) ──────────────────────────────
-        APPPY -->|"imports: BookCollection"| BKPY
+        APPPY -->|"imports: Book, BookCollection"| BKPY
         BKPY -->|"imports: retry_with_backoff"| RESIL
+        UTILS -->|"imports: Book"| BKPY
         TESTS -->|"imports: Book, BookCollection"| BKPY
         TESTS -->|"imports: resilience"| RESIL
         TESTS -->|"imports: _book_status_label, _flag, _strict_year_enabled, ..."| UTILS
