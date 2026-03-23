@@ -84,15 +84,13 @@ pytest -v --tb=short
 Expected passing output:
 
 ```
-collected 5 items
+collected 34 items
 
 tests/test_books.py::test_add_book PASSED
-tests/test_books.py::test_mark_book_as_read PASSED
-tests/test_books.py::test_mark_book_as_read_invalid PASSED
-tests/test_books.py::test_remove_book PASSED
-tests/test_books.py::test_remove_book_invalid PASSED
+...
+tests/test_books.py::test_list_books_returns_books PASSED
 
-5 passed in 0.XXs
+34 passed in ~1.0s
 ```
 
 No additional pytest configuration is required beyond `pyproject.toml`.

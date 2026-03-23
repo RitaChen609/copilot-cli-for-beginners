@@ -9,6 +9,7 @@
 | `print_menu()`             | —                | stdout                 | none         |
 | `get_user_choice()`        | stdin            | `str`                  | none         |
 | `get_book_details()`       | stdin            | `tuple[str, str, int]` | none         |
+| `_validate_year(year_str)` | `str`            | `int` (0 on invalid)   | none         |
 | `_book_status_label(book)` | `Book`           | `str`                  | none         |
 | `print_books(books)`       | `Iterable[Book]` | stdout                 | none         |
 

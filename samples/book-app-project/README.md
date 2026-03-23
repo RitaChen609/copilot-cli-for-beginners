@@ -1,27 +1,30 @@
 # Book Collection App
 
-_(This README is intentionally rough so you can improve it with GitHub Copilot CLI)_
-
-A Python app for managing books you have or want to read.
-It can add, remove, and list books. Also mark them as read.
+A Python CLI app for managing a personal book collection. Add, remove, find, and list books; track which ones you have read.
 
 ---
 
 ## Current Features
 
-- Reads books from a JSON file (our database)
-- Input checking is weak in some areas
-- Some tests exist but probably not enough
+- Reads and writes books to `data.json` (atomic write via `os.replace` for safety)
+- Year validation via `_validate_year` — returns `0` on invalid input, never raises
+- Retry-with-exponential-backoff on save (`resilience.py`) to handle transient OS errors
+- Structured JSON logging via `BOOK_LOG_LEVEL` env var (off by default)
+- Emoji status labels (`📖 Unread` / `✅ Read`); disable with `BOOK_EMOJI=0`
 
 ---
 
 ## Files
 
-- `book_app.py` - Main CLI entry point
-- `books.py` - BookCollection class with data logic
-- `utils.py` - Helper functions for UI and input
-- `data.json` - Sample book data
-- `tests/test_books.py` - Starter pytest tests
+| File                  | Role                                                                    |
+| --------------------- | ----------------------------------------------------------------------- |
+| `book_app.py`         | CLI entry point — `list`, `add`, `remove`, `find`, `help` commands      |
+| `books.py`            | `BookCollection` class — add, remove, find, save, load                  |
+| `utils.py`            | Display helpers — `print_menu`, `print_books`, `get_book_details`, etc. |
+| `resilience.py`       | `retry_with_backoff()` — wraps save with exponential-backoff retry      |
+| `data.json`           | JSON persistence file (auto-created on first `add`)                     |
+| `pyproject.toml`      | Project config: pytest, ruff, coverage                                  |
+| `tests/test_books.py` | pytest suite — 34 tests, 96 % coverage                                  |
 
 ---
 
@@ -61,27 +64,17 @@ open htmlcov/index.html   # macOS / Linux
 start htmlcov/index.html  # Windows
 ```
 
-Coverage is measured over `books.py` and `utils.py`. The baseline is **80 %**
-(books.py 89 %, utils.py 61 %). Interactive-I/O helpers in `utils.py`
-(`print_menu`, `get_user_choice`, `get_book_details`) are excluded from the
-threshold because they require stdin mocking. The minimum threshold is **75 %**
-(configured via `fail_under` in `pyproject.toml`).
+Coverage is measured over `books.py`, `utils.py`, and `resilience.py`. Current baseline: **96 %** total (`books.py` 94 %, `utils.py` 100 %, `resilience.py` 100 %). The minimum enforced threshold is **75 %** (configured via `fail_under` in `pyproject.toml`).
 
 ---
 
-## Notes
-
-- Not production-ready (obviously)
-- Some code could be improved
-- Could add more commands later
-
 ---
 
-## Contributing & Walk Track
+## Contributing & Walk and Run Tracks
 
 See the repo-level [CONTRIBUTING.md](../../CONTRIBUTING.md) for:
 
-- Branching strategy (`learn/walk/<user>-ex<N>-<name>`)
+- Branching strategy (`learn/walk/<user>-ex<N>-<name>` / `learn/run/<user>-ex<N>-<name>`)
 - PR template (plan + evidence + rollback)
 - Local quality gates (ruff, pytest --cov, validate-arch.py)
 
