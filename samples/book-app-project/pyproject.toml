@@ -39,7 +39,16 @@ line-length = 88
 # PTH excluded: pathlib migration is a separate, larger refactor.
 # ANN2xx (Ex14): return-type annotations enforced on books.py only; all other
 # files suppress these rules via per-file-ignores below.
-select = ["E", "W", "F", "I", "UP", "B", "ANN201", "ANN202", "ANN204"]
+# ANN001/002/003 (Ex14): parameter-type annotations enforced on books.py and
+# resilience.py (both already fully annotated); suppressed in tests/benchmarks.
+# C4/SIM/RET/PERF (Ex14): comprehension, simplify, return, and performance
+# rules added for higher static-analysis signal across all source files.
+select = [
+    "E", "W", "F", "I", "UP", "B",
+    "ANN001", "ANN002", "ANN003",
+    "ANN201", "ANN202", "ANN204",
+    "C4", "SIM", "RET", "PERF",
+]
 ignore = [
     "E501",   # line too long — enforced only in source, not scripts/tests
 ]
@@ -49,13 +58,19 @@ ignore = [
 # flag; also allow broad ANN omissions in test helpers.
 # ANN2xx: return-type enforcement applies to books.py only (Ex14); suppress
 # everywhere else so the stricter gate is path-scoped.
-"tests/*" = ["F401", "ANN201", "ANN202", "ANN204"]
-"tests/contracts/*" = ["F401", "ANN201", "ANN202", "ANN204"]
-"benchmarks/*" = ["F401", "E402", "ANN201", "ANN202", "ANN204"]
-"scripts/*" = ["E402", "ANN201", "ANN202", "ANN204"]
+# ANN001/002/003: parameter-type enforcement applies to books.py and
+# resilience.py only; test helpers, benchmarks, and scripts are exempt because
+# they contain inline micro-functions (e.g. fail_dump(*args, **kwargs)) where
+# annotations add noise without value (Ex14).
+"tests/*" = ["F401", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204"]
+"tests/contracts/*" = ["F401", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204"]
+"benchmarks/*" = ["F401", "E402", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204"]
+"scripts/*" = ["E402", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204"]
 # books.py is intentionally NOT listed here — it is the only file that must
-# comply with ANN201, ANN202, and ANN204.
+# comply with ANN201, ANN202, ANN204, ANN001, ANN002, and ANN003.
 "utils.py" = ["ANN201", "ANN202", "ANN204"]
 "book_app.py" = ["ANN201", "ANN202", "ANN204"]
-# resilience.py is intentionally NOT listed here — it must comply with
-# ANN201/ANN202/ANN204 (all public functions are already annotated).
+# resilience.py is intentionally NOT listed here — it must comply with all
+# ANN rules (all public functions are already fully annotated).
+# PERF203 (try-except in loop) is suppressed inline in resilience.py with
+# a justification comment; retry logic requires per-attempt exception handling.

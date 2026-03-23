@@ -7,6 +7,10 @@ logic in books.py.
 import datetime
 import logging
 import os
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from books import Book
 
 # ---------------------------------------------------------------------------
 # Feature-flag telemetry logger
@@ -43,10 +47,7 @@ def _flag(name: str, *, default: bool = True) -> bool:
         Resolved boolean flag state.
     """
     raw = os.environ.get(name)
-    if raw is None:
-        result = default
-    else:
-        result = raw != "0"
+    result = default if raw is None else raw != "0"
     import json as _json  # local import — only needed at DEBUG level
     _flag_logger.debug(_json.dumps({"op": "flag_eval", "flag": name, "value": result, "raw": raw}))
     return result
@@ -134,7 +135,7 @@ def get_book_details():
     return title, author, year
 
 
-def _book_status_label(book) -> str:
+def _book_status_label(book: "Book") -> str:
     """Return the status label for a book.
 
     Returns emoji labels ('✅ Read' / '📖 Unread') when BOOK_EMOJI is enabled
@@ -148,7 +149,7 @@ def _book_status_label(book) -> str:
 
 
 
-def print_books(books):
+def print_books(books: "list[Book]"):
     """Print a numbered list of books to stdout.
 
     Prints a 'no books' message when the list is empty. Each line is formatted

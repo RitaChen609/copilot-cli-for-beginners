@@ -1,12 +1,12 @@
 import sys
 
-from books import BookCollection
+from books import Book, BookCollection
 
 # Global collection instance
 collection = BookCollection()
 
 
-def show_books(books):
+def show_books(books: list[Book]):
     """Display books in a user-friendly format."""
     if not books:
         print("No books found.")

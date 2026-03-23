@@ -1,3 +1,4 @@
+import contextlib
 import json
 import logging
 import os
@@ -65,10 +66,8 @@ def _write_json_atomic(path: str, records: list[dict]) -> None:
             json.dump(records, f, indent=2)
         os.replace(tmp, path)
     except OSError:
-        try:
+        with contextlib.suppress(FileNotFoundError):
             os.remove(tmp)
-        except FileNotFoundError:
-            pass
         raise
 
 
