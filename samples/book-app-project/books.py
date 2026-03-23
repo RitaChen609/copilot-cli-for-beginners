@@ -9,6 +9,12 @@ from resilience import retry_with_backoff
 
 DATA_FILE = "data.json"
 
+# Wall-clock deadline for load_books() retries.  If repeated PermissionErrors
+# (e.g. Windows file-lock) exhaust this budget, load_books() starts with an
+# empty collection rather than blocking indefinitely.  Tune or override at
+# call-site; see ai-track-docs/ops-runbook.md for guidance.
+LOAD_DEADLINE_S: float = 5.0
+
 # ---------------------------------------------------------------------------
 # Structured logger
 # Each log record emitted by this module carries consistent fields:
@@ -52,6 +58,18 @@ class Book:
     read: bool = False
 
 
+def _read_json_from_disk(path: str) -> list[dict]:
+    """Read and parse JSON records from *path*.
+
+    Raises OSError (including PermissionError) on I/O failure and
+    json.JSONDecodeError on malformed content.  FileNotFoundError is an
+    OSError subclass but is NOT in the retry set for load_books() — a
+    missing file is a valid initial state, not a transient failure.
+    """
+    with open(path) as f:
+        return json.load(f)
+
+
 def _write_json_atomic(path: str, records: list[dict]) -> None:
     """Write *records* as JSON to *path* using an atomic temp-file rename.
 
@@ -77,16 +95,42 @@ class BookCollection:
         self.load_books()
 
     def load_books(self) -> None:
-        """Load books from the JSON file if it exists."""
+        """Load books from the JSON file if it exists.
+
+        The file read is wrapped in retry_with_backoff() so transient
+        PermissionErrors (e.g. Windows file-lock contention) are retried with
+        exponential backoff.  FileNotFoundError is NOT retried — an absent file
+        is a valid initial state (empty collection).  A LOAD_DEADLINE_S guard
+        prevents the retry loop from blocking indefinitely.
+
+        Failure modes and their outcomes:
+          FileNotFoundError → empty collection (normal first-run state)
+          PermissionError / BlockingIOError (transient) → retried up to
+              MAX_RETRIES times; on exhaustion → empty collection + warning
+          TimeoutError (deadline exceeded) → empty collection + warning
+          json.JSONDecodeError → empty collection + warning (corrupt file)
+          TypeError (unknown fields) → empty collection + warning
+        """
         t0 = time.monotonic()
         try:
-            with open(DATA_FILE) as f:
-                data = json.load(f)
-                self.books = [Book(**b) for b in data]
+            data = retry_with_backoff(
+                lambda: _read_json_from_disk(DATA_FILE),
+                exceptions=(PermissionError, BlockingIOError),
+                deadline_s=LOAD_DEADLINE_S,
+            )
+            self.books = [Book(**b) for b in data]
             _log("load_books", "ok", _elapsed_ms(t0), count=len(self.books))
         except FileNotFoundError:
             self.books = []
             _log("load_books", "file_not_found", _elapsed_ms(t0))
+        except TimeoutError:
+            print("Warning: data.json could not be read within the time limit. Starting with empty collection.")
+            self.books = []
+            _log("load_books", "timeout", _elapsed_ms(t0))
+        except (PermissionError, BlockingIOError):
+            print("Warning: data.json could not be read after retries. Starting with empty collection.")
+            self.books = []
+            _log("load_books", "io_error", _elapsed_ms(t0))
         except json.JSONDecodeError:
             print("Warning: data.json is corrupted. Starting with empty collection.")
             self.books = []

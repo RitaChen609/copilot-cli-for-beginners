@@ -677,3 +677,95 @@ def test_load_books_unknown_field_raises_type_error(tmp_path, monkeypatch, capsy
     assert col.books == []
     captured = capsys.readouterr()
     assert "unrecognised fields" in captured.out
+
+
+# ---------------------------------------------------------------------------
+# books.BookCollection — load_books resilience (Run Ex15)
+# ---------------------------------------------------------------------------
+
+def test_load_books_retries_transient_permission_error(monkeypatch):
+    """load_books() retries on PermissionError and loads data on the second attempt.
+
+    Simulates a Windows-style file-lock (PermissionError) on the first open()
+    call; confirms the retry path invokes _read_json_from_disk a second time
+    and loads the collection successfully from the empty temp file.
+    _SLEEP is patched to skip real delays.
+    """
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)
+
+    call_count = {"n": 0}
+    original_read = books._read_json_from_disk
+
+    def flaky_read(path: str) -> list[dict]:
+        call_count["n"] += 1
+        if call_count["n"] == 1:
+            raise PermissionError("simulated file lock")
+        return original_read(path)
+
+    monkeypatch.setattr(books, "_read_json_from_disk", flaky_read)
+
+    collection = BookCollection()
+
+    assert call_count["n"] == 2  # retried once, then succeeded
+    assert collection.books == []  # empty temp file loaded successfully
+
+
+def test_load_books_exhausts_retries_starts_empty(monkeypatch, capsys):
+    """load_books() starts with an empty collection when all retries are exhausted.
+
+    Simulates persistent file-lock (PermissionError every attempt) and confirms
+    the collection is empty and a warning is printed to stdout.
+    """
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)
+
+    def always_locked(path: str) -> list[dict]:
+        raise PermissionError("file always locked")
+
+    monkeypatch.setattr(books, "_read_json_from_disk", always_locked)
+
+    collection = BookCollection()
+
+    assert collection.books == []
+    assert "could not be read after retries" in capsys.readouterr().out
+
+
+def test_load_books_io_error_emits_log(monkeypatch, log_records):
+    """load_books() emits op=load_books, status=io_error on exhausted retries."""
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)
+
+    def always_locked(path: str) -> list[dict]:
+        raise PermissionError("file always locked")
+
+    monkeypatch.setattr(books, "_read_json_from_disk", always_locked)
+
+    BookCollection()
+
+    matching = [
+        json.loads(r.getMessage())
+        for r in log_records
+        if json.loads(r.getMessage())["op"] == "load_books"
+    ]
+    assert len(matching) == 1
+    assert matching[0]["status"] == "io_error"
+
+
+def test_load_books_deadline_exceeded_starts_empty(monkeypatch, capsys):
+    """load_books() starts with an empty collection when the deadline is exceeded.
+
+    Mocks _MONOTONIC to return a large elapsed value (99 s) so the deadline
+    guard fires on the first retry attempt.  With LOAD_DEADLINE_S=5.0:
+    elapsed(99.0) + delay(0.1) >= 5.0 → TimeoutError → empty collection + warning.
+    """
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)
+    time_values = iter([0.0, 99.0])
+    monkeypatch.setattr(resilience, "_MONOTONIC", lambda: next(time_values))
+
+    def always_locked(path: str) -> list[dict]:
+        raise PermissionError("file always locked")
+
+    monkeypatch.setattr(books, "_read_json_from_disk", always_locked)
+
+    collection = BookCollection()
+
+    assert collection.books == []
+    assert "time limit" in capsys.readouterr().out

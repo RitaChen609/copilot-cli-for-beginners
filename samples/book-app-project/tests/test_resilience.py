@@ -94,3 +94,47 @@ def test_retry_sleep_uses_exponential_backoff_and_skips_final(monkeypatch):
     assert len(sleep_calls) == 2
     assert sleep_calls[0] == pytest.approx(0.5)
     assert sleep_calls[1] == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# Deadline guard  (Run Ex15)
+# ---------------------------------------------------------------------------
+
+def test_deadline_exceeded_raises_timeout_error(monkeypatch):
+    """TimeoutError is raised when elapsed + next delay >= deadline_s.
+
+    Mocks _MONOTONIC to return 0.0 (start) then 0.45 (elapsed check).
+    With deadline_s=0.5 and base_delay=0.1: 0.45 + 0.1 = 0.55 >= 0.5 -> timeout.
+    """
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)
+    time_values = iter([0.0, 0.45])
+    monkeypatch.setattr(resilience, "_MONOTONIC", lambda: next(time_values))
+
+    def always_fail() -> None:
+        raise OSError("transient")
+
+    with pytest.raises(TimeoutError, match="deadline"):
+        retry_with_backoff(always_fail, max_retries=3, base_delay=0.1, deadline_s=0.5)
+
+
+def test_deadline_not_exceeded_allows_retry(monkeypatch):
+    """When elapsed + delay < deadline_s, retry proceeds normally.
+
+    Mocks _MONOTONIC to return near-zero elapsed time so the deadline (100 s)
+    is never reached; confirms the function retries and returns successfully.
+    """
+    monkeypatch.setattr(resilience, "_SLEEP", lambda s: None)
+    time_values = iter([0.0, 0.001])
+    monkeypatch.setattr(resilience, "_MONOTONIC", lambda: next(time_values))
+
+    call_count = {"n": 0}
+
+    def flaky() -> str:
+        call_count["n"] += 1
+        if call_count["n"] == 1:
+            raise OSError("transient")
+        return "ok"
+
+    result = retry_with_backoff(flaky, max_retries=1, deadline_s=100.0)
+    assert result == "ok"
+    assert call_count["n"] == 2
