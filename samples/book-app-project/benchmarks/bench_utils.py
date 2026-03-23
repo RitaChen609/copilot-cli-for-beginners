@@ -12,6 +12,7 @@ import os
 import statistics
 import sys
 import timeit
+from dataclasses import asdict
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -20,6 +21,7 @@ from utils import _book_status_label, _validate_year, print_books
 
 REPEATS = 5
 NUMBER  = 100_000
+NUMBER_SERIAL = 10_000  # serialization is heavier — fewer iterations
 
 
 def bench(label: str, stmt: str, setup: str = "pass") -> list[float]:
@@ -70,3 +72,36 @@ if __name__ == "__main__":
         '_book_status_label(b)',
         setup='from books import Book; b = Book("X","Y",2000,read=False)',
     )
+
+    # --- save_books serialization: asdict() vs manual dict ------------------
+    print("=== save_books: book serialization (1-book collection) ===")
+    _book = Book("My Title", "My Author", 2000, read=False)
+
+    times_before = [
+        timeit.timeit(
+            "asdict(b)",
+            globals={"asdict": asdict, "b": _book},
+            number=NUMBER_SERIAL,
+        )
+        for _ in range(REPEATS)
+    ]
+    before_us = [t / NUMBER_SERIAL * 1e6 for t in times_before]
+    print("BEFORE  (dataclasses.asdict)")
+    print(f"  runs={REPEATS}x{NUMBER_SERIAL:,}  mean={statistics.mean(before_us):.3f} µs  "
+          f"stdev={statistics.stdev(before_us):.3f} µs  min={min(before_us):.3f} µs\n")
+
+    times_after = [
+        timeit.timeit(
+            '{"title": b.title, "author": b.author, "year": b.year, "read": b.read}',
+            globals={"b": _book},
+            number=NUMBER_SERIAL,
+        )
+        for _ in range(REPEATS)
+    ]
+    after_us = [t / NUMBER_SERIAL * 1e6 for t in times_after]
+    print("AFTER   (manual dict literal)")
+    print(f"  runs={REPEATS}x{NUMBER_SERIAL:,}  mean={statistics.mean(after_us):.3f} µs  "
+          f"stdev={statistics.stdev(after_us):.3f} µs  min={min(after_us):.3f} µs\n")
+
+    speedup = statistics.mean(before_us) / statistics.mean(after_us)
+    print(f"  → speedup: {speedup:.2f}x\n")

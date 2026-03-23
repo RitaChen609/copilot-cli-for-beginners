@@ -2,7 +2,7 @@ import json
 import logging
 import os
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from resilience import retry_with_backoff
 
@@ -111,7 +111,8 @@ class BookCollection:
                 retries are exhausted; the original DATA_FILE is left intact
                 and the .tmp file is removed.
         """
-        records = [asdict(b) for b in self.books]
+        records = [{"title": b.title, "author": b.author, "year": b.year, "read": b.read}
+                   for b in self.books]
         retry_with_backoff(lambda: _write_json_atomic(DATA_FILE, records))
 
     def add_book(self, title: str, author: str, year: int) -> Book:
