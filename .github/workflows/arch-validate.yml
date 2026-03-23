@@ -4,17 +4,23 @@ on:
   push:
     branches:
       - "learn/walk/**"
+      - "learn/run/**"
       - main
     paths:
       - "ai-track-docs/architecture.mmd"
       - "scripts/validate-arch.py"
+      - "scripts/refresh-arch.py"
+      - "samples/book-app-project/*.py"
   pull_request:
     branches:
       - "learn/walk/**"
+      - "learn/run/**"
       - main
     paths:
       - "ai-track-docs/architecture.mmd"
       - "scripts/validate-arch.py"
+      - "scripts/refresh-arch.py"
+      - "samples/book-app-project/*.py"
 
 jobs:
   validate-arch:
@@ -28,6 +34,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Check diagram is up to date
+        run: python scripts/refresh-arch.py --check
 
       - name: Validate architecture.mmd
         run: python scripts/validate-arch.py
