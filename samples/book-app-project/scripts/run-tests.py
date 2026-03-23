@@ -32,7 +32,8 @@ def main() -> int:
 
     # 1. Install / verify dependencies
     rc = run(
-        [sys.executable, "-m", "pip", "install", "--quiet", "pytest>=9,<10", "ruff>=0.9,<1"],
+        [sys.executable, "-m", "pip", "install", "--quiet",
+         "pytest>=9,<10", "ruff>=0.9,<1", "pytest-cov>=7,<8"],
         PROJECT_DIR,
     )
     if rc != 0:
