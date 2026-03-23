@@ -133,3 +133,94 @@ Remove the `Coverage soft-gate summary` step from `.github/workflows/python-test
 1. Add test functions to `tests/test_books.py`.
 2. Run `pytest tests/test_books.py -v` locally.
 3. The CI workflow picks them up automatically on next push — no workflow changes needed.
+
+---
+
+## Run Ex10 — CI/CD Baseline reliability improvements
+
+**Goal:** Reduce delivery friction and flaky failures without touching application code.
+
+### Improvements applied
+
+Two reliability improvements were made to `.github/workflows/python-tests.yml`, plus one to `arch-validate.yml`.
+
+#### 1. pip dependency caching (`cache: "pip"`)
+
+`actions/setup-python@v5` gained a built-in `cache:` key in v4+.  
+Setting `cache: "pip"` with `cache-dependency-path` pointing at `pyproject.toml` makes Actions cache the pip download cache between runs:
+
+```yaml
+- name: Set up Python ${{ matrix.python-version }}
+  uses: actions/setup-python@v5
+  with:
+    python-version: ${{ matrix.python-version }}
+    cache: "pip"
+    cache-dependency-path: "samples/book-app-project/pyproject.toml"
+```
+
+**Why it helps:**
+- Eliminates re-downloading packages on every run
+- Removes PyPI network availability as a source of flaky failures
+- Speeds up each matrix job
+
+#### 2. Concurrency group + cancel-in-progress
+
+```yaml
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+```
+
+Added to both `python-tests.yml` and `arch-validate.yml`.
+
+**Why it helps:**
+- Rapid consecutive pushes to the same branch no longer queue up multiple full matrix runs
+- Only the latest push runs to completion — older pending runs are cancelled automatically
+- Reduces wasted CI minutes and queue pressure during active development
+
+#### Bundled improvements (zero additional risk)
+
+| Change | Effect |
+|---|---|
+| `fail-fast: false` on matrix strategy | All 4 cells always complete; one flaky cell no longer kills siblings |
+| `timeout-minutes: 10` on job | Prevents a hung job from consuming the default 6-hour allocation |
+
+---
+
+### Before / after — estimated per-push timing
+
+| Scenario | Before | After (cache warm) |
+|---|---|---|
+| pip install per job | ~25–35 s | ~2–5 s |
+| 4 matrix jobs total pip overhead | ~100–140 s | ~8–20 s |
+| Rapid double-push (2 runs queued) | Both run fully (~8 min each) | Older run cancelled, only latest completes |
+| Hung job drain | Up to 6 hours | Max 10 minutes |
+
+> **Note:** First-run timing is the same as before (cold cache, packages must download). Savings appear from the second run onward on the same branch.
+
+---
+
+### Rollback
+
+Each improvement can be reverted independently:
+
+| Improvement | Rollback |
+|---|---|
+| pip caching | Remove `cache: "pip"` and `cache-dependency-path:` lines from the `Set up Python` step |
+| Concurrency group | Remove the `concurrency:` block from the workflow top-level |
+| `fail-fast: false` | Remove the line (default is `fail-fast: true`) |
+| `timeout-minutes: 10` | Remove the line (GitHub default is 360 min) |
+
+Full rollback (revert the commit): `git revert <commit-sha>`
+
+None of these changes touch application code or test logic — rollback carries zero risk of functional regression.
+
+---
+
+### Validation checklist
+
+- [ ] Push to `learn/run/rita-ex10-ci-baseline` → Actions tab shows "Python Tests" run
+- [ ] Check that pip install step shows "Cache restored" on second run
+- [ ] Confirm all 4 matrix cells complete (`fail-fast: false` — no early cancellation on pass)
+- [ ] Push two commits in rapid succession → only the newer run completes; older shows "Cancelled"
+- [ ] All 55 tests pass, 96% coverage, ruff clean

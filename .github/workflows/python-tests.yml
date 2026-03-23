@@ -18,12 +18,28 @@ on:
     paths:
       - "samples/book-app-project/**"
 
+# ---------------------------------------------------------------------------
+# Run Ex10: concurrency group — cancel any older in-progress run for the same
+# branch/PR so pushes don't pile up in the queue.
+# group key: workflow name + branch name (or PR number for pull_request events)
+# ---------------------------------------------------------------------------
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: pytest (Python ${{ matrix.python-version }}, emoji=${{ matrix.book_emoji }})
     runs-on: ubuntu-latest
+    # Run Ex10: hard cap at 10 min — prevents a hung job from consuming the
+    # 6-hour GitHub Actions default and blocking the queue.
+    timeout-minutes: 10
 
     strategy:
+      # Run Ex10: fail-fast: false — let all matrix cells finish even if one
+      # fails. Full results from every Python version/emoji combination give
+      # better debugging evidence than cancelling siblings on first failure.
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.12"]
         # Ex13: validate BOOK_EMOJI flag in both ON and OFF modes.
@@ -40,6 +56,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          # Run Ex10: cache pip downloads keyed on pyproject.toml.
+          # On cache hit installs take ~2-5 s instead of ~25-35 s per job.
+          # Also removes PyPI network availability as a source of flaky failures.
+          cache: "pip"
+          cache-dependency-path: "samples/book-app-project/pyproject.toml"
 
       - name: Install dependencies
         working-directory: samples/book-app-project
