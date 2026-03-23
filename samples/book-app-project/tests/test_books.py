@@ -295,6 +295,25 @@ def test_load_books_corrupt_emits_log(log_records, tmp_path, monkeypatch, capsys
     assert "elapsed_ms" in record
 
 
+def test_load_books_unknown_field_does_not_crash(tmp_path, monkeypatch, capsys):
+    """load_books treats records with unrecognised fields as corrupt (Run Ex8).
+
+    If data.json was written by a newer version of the app that added a field
+    not present in the current Book dataclass, Book(**record) raises TypeError.
+    The guard catches it, prints a warning, and starts with an empty collection
+    rather than crashing.
+    """
+    data_file = tmp_path / "data.json"
+    data_file.write_text(
+        '[{"title": "Dune", "author": "Herbert", "year": 1965, "read": false, "mystery_field": "x"}]'
+    )
+    monkeypatch.setattr(books, "DATA_FILE", str(data_file))
+    col = BookCollection()
+    assert col.books == []
+    captured = capsys.readouterr()
+    assert "unrecognised fields" in captured.out
+
+
 # ---------------------------------------------------------------------------
 # books.BookCollection — resilience (atomic save)
 # ---------------------------------------------------------------------------
@@ -524,18 +543,24 @@ def test_list_books_returns_live_reference():
     assert result is collection.books
 
 
-def test_load_books_unknown_field_raises_type_error(tmp_path, monkeypatch):
-    """Contract: load_books() raises TypeError when data.json contains unknown fields.
+def test_load_books_unknown_field_raises_type_error(tmp_path, monkeypatch, capsys):
+    """Contract update (Run Ex8): load_books() no longer raises TypeError on unknown fields.
 
-    Rationale: Book(**b) passes all JSON keys as kwargs; extra keys not declared
-    on the dataclass cause a TypeError.  This test documents that load_books()
-    does NOT silently ignore unknown fields today.  If forward-compatibility is
-    added (e.g. filtering keys before constructing Book), update this test.
+    Previously, Book(**b) with extra JSON keys caused an unhandled TypeError that
+    crashed the app on startup.  The TypeError guard added in Run Ex8 catches it and
+    treats the file as corrupt (empty collection + warning message) — same behaviour
+    as JSONDecodeError — rather than crashing.
+
+    This test was originally named to document the raising behaviour.  Its name is
+    preserved for traceability but the assertion is updated to reflect the fix.
+    See also: test_load_books_unknown_field_does_not_crash (added in same PR).
     """
     data_file = tmp_path / "data.json"
     data_file.write_text(
         '[{"title":"Dune","author":"Frank Herbert","year":1965,"read":false,"unknown_field":"surprise"}]'
     )
     monkeypatch.setattr(books, "DATA_FILE", str(data_file))
-    with pytest.raises(TypeError):
-        BookCollection()
+    col = BookCollection()  # must NOT raise
+    assert col.books == []
+    captured = capsys.readouterr()
+    assert "unrecognised fields" in captured.out

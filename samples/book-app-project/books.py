@@ -92,6 +92,13 @@ class BookCollection:
             print("Warning: data.json is corrupted. Starting with empty collection.")
             self.books = []
             _log("load_books", "corrupt", _elapsed_ms(t0))
+        except TypeError:
+            # Raised by Book(**b) when data.json contains an unrecognised field
+            # (e.g. a forward-compat record written by a newer version of the app,
+            # or a hand-edited / malformed file).  Treat the same as corrupt.
+            print("Warning: data.json has unrecognised fields. Starting with empty collection.")
+            self.books = []
+            _log("load_books", "corrupt", _elapsed_ms(t0))
 
     def save_books(self) -> None:
         """Save the current book collection to JSON using an atomic temp-file write.
