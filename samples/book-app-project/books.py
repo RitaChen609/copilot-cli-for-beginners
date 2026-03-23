@@ -51,6 +51,27 @@ class Book:
     read: bool = False
 
 
+def _write_json_atomic(path: str, records: list[dict]) -> None:
+    """Write *records* as JSON to *path* using an atomic temp-file rename.
+
+    Writes to ``path + '.tmp'`` first, then renames it over *path* via
+    ``os.replace()``.  On any OSError the .tmp file is removed (if it was
+    created) and the error is re-raised, leaving the original *path* intact.
+    Intended to be called inside ``retry_with_backoff()``.
+    """
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "w") as f:
+            json.dump(records, f, indent=2)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except FileNotFoundError:
+            pass
+        raise
+
+
 class BookCollection:
     def __init__(self) -> None:
         self.books: list[Book] = []
@@ -90,20 +111,8 @@ class BookCollection:
                 retries are exhausted; the original DATA_FILE is left intact
                 and the .tmp file is removed.
         """
-        def _atomic_write() -> None:
-            tmp = DATA_FILE + ".tmp"
-            try:
-                with open(tmp, "w") as f:
-                    json.dump([asdict(b) for b in self.books], f, indent=2)
-                os.replace(tmp, DATA_FILE)
-            except OSError:
-                try:
-                    os.remove(tmp)
-                except FileNotFoundError:
-                    pass
-                raise
-
-        retry_with_backoff(_atomic_write)
+        records = [asdict(b) for b in self.books]
+        retry_with_backoff(lambda: _write_json_atomic(DATA_FILE, records))
 
     def add_book(self, title: str, author: str, year: int) -> Book:
         t0 = time.monotonic()

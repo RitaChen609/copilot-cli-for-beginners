@@ -97,6 +97,16 @@ tests/test_books.py::test_remove_book_invalid PASSED
 
 No additional pytest configuration is required beyond `pyproject.toml`.
 
+### Persistence helper: `_write_json_atomic`
+
+`books._write_json_atomic(path, records)` is the module-level function that performs the atomic JSON write used by `save_books()`. It:
+
+1. Writes to `path + '.tmp'`
+2. Renames over `path` via `os.replace()` (atomic on POSIX; best-effort on Windows)
+3. On any `OSError`, removes the `.tmp` file and re-raises — the original `path` is never truncated
+
+This helper is called inside `retry_with_backoff()` in `save_books()`. To test it in isolation, import and call it directly (see `test_write_json_atomic_creates_file` in `tests/test_books.py`).
+
 ## Lint (ruff)
 
 **Tool:** [ruff](https://docs.astral.sh/ruff/) — fast Python linter (replaces flake8 + isort + pyupgrade).
