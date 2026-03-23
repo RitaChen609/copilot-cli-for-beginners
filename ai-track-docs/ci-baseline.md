@@ -159,6 +159,7 @@ Setting `cache: "pip"` with `cache-dependency-path` pointing at `pyproject.toml`
 ```
 
 **Why it helps:**
+
 - Eliminates re-downloading packages on every run
 - Removes PyPI network availability as a source of flaky failures
 - Speeds up each matrix job
@@ -174,27 +175,28 @@ concurrency:
 Added to both `python-tests.yml` and `arch-validate.yml`.
 
 **Why it helps:**
+
 - Rapid consecutive pushes to the same branch no longer queue up multiple full matrix runs
 - Only the latest push runs to completion — older pending runs are cancelled automatically
 - Reduces wasted CI minutes and queue pressure during active development
 
 #### Bundled improvements (zero additional risk)
 
-| Change | Effect |
-|---|---|
+| Change                                | Effect                                                               |
+| ------------------------------------- | -------------------------------------------------------------------- |
 | `fail-fast: false` on matrix strategy | All 4 cells always complete; one flaky cell no longer kills siblings |
-| `timeout-minutes: 10` on job | Prevents a hung job from consuming the default 6-hour allocation |
+| `timeout-minutes: 10` on job          | Prevents a hung job from consuming the default 6-hour allocation     |
 
 ---
 
 ### Before / after — estimated per-push timing
 
-| Scenario | Before | After (cache warm) |
-|---|---|---|
-| pip install per job | ~25–35 s | ~2–5 s |
-| 4 matrix jobs total pip overhead | ~100–140 s | ~8–20 s |
+| Scenario                          | Before                       | After (cache warm)                         |
+| --------------------------------- | ---------------------------- | ------------------------------------------ |
+| pip install per job               | ~25–35 s                     | ~2–5 s                                     |
+| 4 matrix jobs total pip overhead  | ~100–140 s                   | ~8–20 s                                    |
 | Rapid double-push (2 runs queued) | Both run fully (~8 min each) | Older run cancelled, only latest completes |
-| Hung job drain | Up to 6 hours | Max 10 minutes |
+| Hung job drain                    | Up to 6 hours                | Max 10 minutes                             |
 
 > **Note:** First-run timing is the same as before (cold cache, packages must download). Savings appear from the second run onward on the same branch.
 
@@ -204,12 +206,12 @@ Added to both `python-tests.yml` and `arch-validate.yml`.
 
 Each improvement can be reverted independently:
 
-| Improvement | Rollback |
-|---|---|
-| pip caching | Remove `cache: "pip"` and `cache-dependency-path:` lines from the `Set up Python` step |
-| Concurrency group | Remove the `concurrency:` block from the workflow top-level |
-| `fail-fast: false` | Remove the line (default is `fail-fast: true`) |
-| `timeout-minutes: 10` | Remove the line (GitHub default is 360 min) |
+| Improvement           | Rollback                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| pip caching           | Remove `cache: "pip"` and `cache-dependency-path:` lines from the `Set up Python` step |
+| Concurrency group     | Remove the `concurrency:` block from the workflow top-level                            |
+| `fail-fast: false`    | Remove the line (default is `fail-fast: true`)                                         |
+| `timeout-minutes: 10` | Remove the line (GitHub default is 360 min)                                            |
 
 Full rollback (revert the commit): `git revert <commit-sha>`
 
