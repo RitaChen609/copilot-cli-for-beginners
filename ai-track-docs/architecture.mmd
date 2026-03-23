@@ -59,7 +59,7 @@ graph TD
         BKPY -->|"imports: retry_with_backoff"| RESIL
         TESTS -->|"imports: Book, BookCollection"| BKPY
         TESTS -->|"imports: resilience"| RESIL
-        TESTS -->|"imports: _book_status_label, _validate_year, print_books"| UTILS
+        TESTS -->|"imports: _book_status_label, _validate_year, get_book_details, ..."| UTILS
 
         %% ── Data flow (read / write) ──────────────────────────────────────
         BKPY -->|"write: save_books() → atomic rename"| DATA
