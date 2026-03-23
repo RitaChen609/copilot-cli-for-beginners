@@ -27,10 +27,11 @@ Example record:
 ## Logger name
 
 ```
-book_app.books
+book_app.books      — all BookCollection operations (books.py)
+book_app.resilience — retry events from retry_with_backoff (resilience.py)
 ```
 
-Logging is **off by default** — the module registers only a `NullHandler`. This is the correct library pattern: calling code decides whether and where logs go.
+Both loggers are **off by default** (NullHandler registered). They share the `book_app.*` hierarchy, so configuring the parent logger `book_app` (or setting `BOOK_LOG_LEVEL`) activates both.
 
 ---
 
@@ -135,15 +136,17 @@ for line in sys.stdin:
 
 ## Instrumented operations
 
-| Operation              | Logged?                                                      |
-| ---------------------- | ------------------------------------------------------------ |
-| `load_books`           | Always: `ok` + count on success; `file_not_found`; `corrupt` |
-| `add_book`             | Always logs `status=ok`                                      |
-| `remove_book`          | `ok` when found; `not_found` otherwise                       |
-| `mark_as_read`         | `ok` when found; `not_found` otherwise                       |
-| `list_books`           | Not logged — read-only, no side effects                      |
-| `find_book_by_title`   | Not logged — internal helper                                 |
-| `find_books_by_author` | Not logged — read-only query                                 |
+| Operation              | Logged?                                                             | Logger                |
+| ---------------------- | ------------------------------------------------------------------- | --------------------- |
+| `load_books`           | Always: `ok` + count on success; `file_not_found`; `corrupt`        | `book_app.books`      |
+| `save_books`           | `ok` + count on success (Run Ex9); `error` if all retries exhausted | `book_app.books`      |
+| `add_book`             | Always logs `status=ok`                                             | `book_app.books`      |
+| `remove_book`          | `ok` when found; `not_found` otherwise                              | `book_app.books`      |
+| `mark_as_read`         | `ok` when found; `not_found` otherwise                              | `book_app.books`      |
+| `list_books`           | Not logged — read-only, no side effects                             | —                     |
+| `find_book_by_title`   | Not logged — internal helper                                        | —                     |
+| `find_books_by_author` | Not logged — read-only query                                        | —                     |
+| retry attempt          | `WARNING` per retry, with attempt#, delay, exc (Run Ex9)            | `book_app.resilience` |
 
 ## Verification evidence (Walk Ex9)
 
@@ -174,7 +177,83 @@ Not-found path:
 {"op": "mark_as_read", "status": "not_found", "elapsed_ms": 0.007, "title": "NoSuchBook"}
 ```
 
-### Where to view logs in production / staging
+---
+
+## Verification evidence (Run Ex9)
+
+### How to validate the instrumentation
+
+**Step 1 — Enable both loggers and run a sequence of operations:**
+
+```powershell
+# Windows PowerShell
+$env:BOOK_LOG_LEVEL="INFO"
+python -c "
+from books import BookCollection
+c = BookCollection()
+c.add_book('Dune', 'Frank Herbert', 1965)
+c.mark_as_read('Dune')
+c.remove_book('Dune')
+" 2>&1
+```
+
+```bash
+# macOS / Linux
+BOOK_LOG_LEVEL=INFO python -c "
+from books import BookCollection
+c = BookCollection()
+c.add_book('Dune', 'Frank Herbert', 1965)
+c.mark_as_read('Dune')
+c.remove_book('Dune')
+"
+```
+
+Expected output (Run Ex9 — `save_books` now appears between mutations and the calling-op):
+
+```json
+{"op": "load_books", "status": "ok", "elapsed_ms": 26.362, "count": 5}
+{"op": "save_books", "status": "ok", "elapsed_ms": 2.003, "count": 6}
+{"op": "add_book", "status": "ok", "elapsed_ms": 2.143, "title": "Dune"}
+{"op": "save_books", "status": "ok", "elapsed_ms": 1.623, "count": 6}
+{"op": "mark_as_read", "status": "ok", "elapsed_ms": 1.724, "title": "Dune"}
+{"op": "save_books", "status": "ok", "elapsed_ms": 1.417, "count": 5}
+{"op": "remove_book", "status": "ok", "elapsed_ms": 1.505, "title": "Dune"}
+```
+
+**Step 2 — Validate retry events from `book_app.resilience`:**
+
+```python
+# run with: python -c "$(cat snippet.py)" 2>&1
+import resilience, json, logging
+records = []
+class C(logging.Handler):
+    def emit(self, r): records.append(r)
+h = C(); log = logging.getLogger("book_app.resilience")
+log.addHandler(h); log.setLevel(logging.WARNING)
+calls = [0]
+def flaky():
+    calls[0] += 1
+    if calls[0] < 3: raise OSError("transient")
+    return "ok"
+resilience._SLEEP = lambda s: None
+resilience.retry_with_backoff(flaky, max_retries=3)
+for r in records: print(r.getMessage())
+```
+
+Expected output (two retries before success):
+
+```json
+{"op": "retry", "attempt": 1, "max_retries": 3, "delay_s": 0.1, "exc": "OSError"}
+{"op": "retry", "attempt": 2, "max_retries": 3, "delay_s": 0.2, "exc": "OSError"}
+```
+
+**Step 3 — Run automated tests:**
+
+```bash
+cd samples/book-app-project
+pytest tests/ -v -k "log or retry"
+# Expected: test_retry_logs_retry_attempt, test_save_books_emits_ok_log pass
+```
 
 | Environment                               | How                                                                                                                           |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
