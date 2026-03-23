@@ -29,6 +29,7 @@ REQUIRED_NODE_IDS = [
     "APPPY",   # book_app.py  — CLI entry point
     "BKPY",    # books.py     — core BookCollection class
     "UTILS",   # utils.py     — display helpers
+    "RESIL",   # resilience.py — retry-with-backoff helper
     "DATA",    # data.json    — JSON persistence
     "TESTS",   # test_books.py — pytest suite
     "TOML",    # pyproject.toml — project/tool config
@@ -39,6 +40,7 @@ REQUIRED_PATHS = [
     "samples/book-app-project/book_app.py",
     "samples/book-app-project/books.py",
     "samples/book-app-project/utils.py",
+    "samples/book-app-project/resilience.py",
     "samples/book-app-project/data.json",
     "samples/book-app-project/tests/test_books.py",
     "samples/book-app-project/pyproject.toml",
