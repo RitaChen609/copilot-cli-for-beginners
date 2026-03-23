@@ -44,10 +44,8 @@ def _validate_year(year_str: str) -> int:
     Returns:
         Parsed year as int, or 0 on invalid input.
     """
-    try:
-        return int(year_str)
-    except ValueError:
-        return 0
+    candidate = year_str[1:] if year_str.startswith("-") else year_str
+    return int(year_str) if candidate.isdigit() else 0
 
 
 def get_book_details():
