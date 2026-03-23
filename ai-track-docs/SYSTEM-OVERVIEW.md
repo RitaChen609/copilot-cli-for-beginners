@@ -37,7 +37,8 @@ All primary exercises reference `samples/book-app-project/` — a Python CLI boo
 | --------------------- | --------------------------------------------------------- |
 | `books.py`            | Core `BookCollection` class; add, remove, search, get-all |
 | `book_app.py`         | CLI entry point (argparse)                                |
-| `utils.py`            | Shared helpers (file I/O, formatting)                     |
+| `utils.py`            | Display helpers — `print_menu`, `print_books`, `get_book_details`, etc. (no file I/O) |
+| `resilience.py`       | `retry_with_backoff()` — exponential-backoff retry wrapper for `save_books()` |
 | `data.json`           | Persistent storage for book records                       |
 | `tests/test_books.py` | pytest-based test suite                                   |
 | `pyproject.toml`      | Project metadata and pytest config                        |
@@ -66,7 +67,7 @@ All primary exercises reference `samples/book-app-project/` — a Python CLI boo
 
 | Sample        | Test file                                                  | Runner           | Notes                                                                                                                                                           |
 | ------------- | ---------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Python        | `samples/book-app-project/tests/test_books.py`             | pytest           | `autouse` fixture redirects `DATA_FILE` to `tmp_path`; tests are fully isolated from `data.json`. 5 tests: add, mark-as-read (hit + miss), remove (hit + miss). |
+| Python        | `samples/book-app-project/tests/test_books.py`             | pytest           | `autouse` fixture redirects `DATA_FILE` to `tmp_path`; tests are fully isolated from `data.json`. 34 tests covering `BookCollection`, `utils` helpers, structured logging, resilience/retry, and `_write_json_atomic`. Total coverage: 96 % (`books.py` 94 %, `utils.py` 100 %, `resilience.py` 100 %). |
 | JavaScript    | `samples/book-app-project-js/tests/test_books.js`          | Node test runner | Mirrors Python coverage.                                                                                                                                        |
 | C#            | `samples/book-app-project-cs/Tests/BookCollectionTests.cs` | `dotnet test`    | xUnit-style.                                                                                                                                                    |
 | Build tooling | —                                                          | —                | No automated tests for npm scripts or lesson Markdown.                                                                                                          |
